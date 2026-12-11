@@ -119,7 +119,8 @@ export default function Header() {
       const res = await fetch("/api/sync/all", { method: "POST" });
       const body = await res.json().catch(() => ({}));
       if (body.last_synced_at) setLastSyncedAt(body.last_synced_at);
-      if (!res.ok) {
+      // The route answers 207 (which counts as res.ok) when some steps fail, so check body.success too.
+      if (!res.ok || body.success === false) {
         const detail = Array.isArray(body.errors) && body.errors.length ? body.errors.join("; ") : (body.error ?? res.statusText);
         showToast(`Sync finished with errors: ${detail}`, "error");
       } else {
