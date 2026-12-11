@@ -77,15 +77,18 @@ export default async function ProductsPage({ searchParams }) {
   let variantCountMap = new Map();
 
   if (productIds.length > 0) {
-    const { data: variants } = await supabase
-      .from("variants")
-      .select("product_id")
-      .eq("tenant_id", tenantId)
-      .in("product_id", productIds);
-
-    for (const v of variants ?? []) {
-      variantCountMap.set(v.product_id, (variantCountMap.get(v.product_id) ?? 0) + 1);
-    }
+    // One exact count per product on this page. (Selecting all variant rows is silently capped
+    // at 1,000 rows per request, which under-counted products with many variants.)
+    const counts = await Promise.all(
+      productIds.map((id) =>
+        supabase
+          .from("variants")
+          .select("id", { count: "exact", head: true })
+          .eq("tenant_id", tenantId)
+          .eq("product_id", id)
+      )
+    );
+    productIds.forEach((id, i) => variantCountMap.set(id, counts[i].count ?? 0));
   }
 
   const enrichedProducts = (products ?? []).map((p) => ({
