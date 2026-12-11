@@ -2,12 +2,14 @@ import fetchProducts from "./fetchProducts";
 import processProducts from "./processProducts";
 import processVariants from "./processVariants";
 import { supabase, insertRows, updateSyncStatus } from "./supabaseHelpers";
+import { getMaxVariantsPerProduct } from "./syncSettings";
 
 export default async function syncProducts(credentials = {}, tenantId) {
   if (!tenantId) throw new Error("syncProducts requires a tenantId");
 
   // 1. FETCH PRODUCTS FROM SHOPIFY
-  const gqlProducts = await fetchProducts(credentials);
+  const maxVariants = await getMaxVariantsPerProduct(tenantId);
+  const gqlProducts = await fetchProducts(credentials, { maxVariants });
 
   // 2. PROCESS + INSERT PRODUCTS (tenant_id stamped in processProducts)
   const products = processProducts(gqlProducts, tenantId);

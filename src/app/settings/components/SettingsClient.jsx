@@ -8,6 +8,7 @@ import UsersTab from './UsersTab';
 import ShipmentSettingsTab from './ShipmentSettingsTab';
 import EmailAlertsTab from './EmailAlertsTab';
 import SchedulerTab from './SchedulerTab';
+import SyncTab from './SyncTab';
 
 // ── Shared UI helpers ──────────────────────────────────────────────────────────
 
@@ -393,7 +394,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
 
 // ── Main Settings component ────────────────────────────────────────────────────
 
-const TABS = ['PDF', 'CSV', 'Email', 'Purchase Orders', 'Shipment Settings', 'Email Alerts', 'Scheduler', 'Users'];
+const TABS = ['PDF', 'CSV', 'Email', 'Purchase Orders', 'Shipment Settings', 'Email Alerts', 'Scheduler', 'Sync', 'Users'];
 
 export default function SettingsClient({ suppliers, locations, poNextNumber }) {
   const [activeTab, setActiveTab] = useState('PDF');
@@ -433,6 +434,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber }) {
             {activeTab === 'Shipment Settings' && <ShipmentSettingsTab />}
             {activeTab === 'Email Alerts' && <EmailAlertsTab />}
             {activeTab === 'Scheduler' && <SchedulerTab />}
+            {activeTab === 'Sync' && <SyncTab />}
             {activeTab === 'Users'           && <UsersTab />}
           </div>
         )}
