@@ -1,18 +1,19 @@
 import { supabase } from "@/lib/supabaseClient";
 import fetchInventoryItems from "@/lib/sync/fetchInventoryItems";
+import fetchAllRows from "@/lib/sync/fetchAllRows";
 import processInventoryItems from "@/lib/sync/processInventoryItems";
 
 export default async function syncInventoryItems(credentials = {}, tenantId) {
   if (!tenantId) throw new Error("syncInventoryItems requires a tenantId");
 
   // Fetch variants scoped to this tenant only
-  const { data: variants, error: variantError } = await supabase
-    .from("variants")
-    .select("id, shopify_variant_id")
-    .eq("tenant_id", tenantId);
-
-  if (variantError) {
-    throw new Error(`Failed to fetch variants: ${variantError.message}`);
+  let variants;
+  try {
+    variants = await fetchAllRows(() =>
+      supabase.from("variants").select("id, shopify_variant_id").eq("tenant_id", tenantId).order("id")
+    );
+  } catch (e) {
+    throw new Error(`Failed to fetch variants: ${e.message}`);
   }
 
   const variantMap = new Map(

@@ -1,18 +1,19 @@
 import { supabase } from "@/lib/supabaseClient";
 import fetchInventoryLevels from "@/lib/sync/fetchInventoryLevels";
+import fetchAllRows from "@/lib/sync/fetchAllRows";
 import processInventoryLevels from "@/lib/sync/processInventoryLevels";
 
 export default async function syncInventoryLevels(credentials = {}, tenantId) {
   if (!tenantId) throw new Error("syncInventoryLevels requires a tenantId");
 
   // Fetch inventory items scoped to this tenant only
-  const { data: inventoryItems, error: itemError } = await supabase
-    .from("inventory_items")
-    .select("id, shopify_inventory_item_id")
-    .eq("tenant_id", tenantId);
-
-  if (itemError) {
-    throw new Error(`Failed to fetch inventory items: ${itemError.message}`);
+  let inventoryItems;
+  try {
+    inventoryItems = await fetchAllRows(() =>
+      supabase.from("inventory_items").select("id, shopify_inventory_item_id").eq("tenant_id", tenantId).order("id")
+    );
+  } catch (e) {
+    throw new Error(`Failed to fetch inventory items: ${e.message}`);
   }
 
   const inventoryItemMap = new Map(
