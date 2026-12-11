@@ -15,6 +15,10 @@ export async function POST(request) {
   const tenantId = await getTenantId(request);
   const results  = {};
   const errors   = [];
+  const timings  = {}; // milliseconds per step
+  const startedAt = Date.now();
+  let lapStart = startedAt;
+  const lap = (k) => { const n = Date.now(); timings[k] = n - lapStart; lapStart = n; };
 
   // Valid (auto-refreshed) Shopify credentials for this tenant
   let credentials;
@@ -26,25 +30,32 @@ export async function POST(request) {
 
   try { await syncProducts(credentials, tenantId);        results.products        = "ok"; }
   catch (err) { console.error("syncProducts failed:", err);        errors.push(`products: ${err.message}`);        results.products        = "failed"; await logError({ source: "syncProducts",        error: err, tenantId }); }
+  lap("products");
 
   try { await syncVendors(tenantId);            results.vendors         = "ok"; }
   catch (err) { console.error("syncVendors failed:", err);         errors.push(`vendors: ${err.message}`);         results.vendors         = "failed"; await logError({ source: "syncVendors",         error: err, tenantId }); }
+  lap("vendors");
 
   try { await syncLocations(tenantId, credentials);      results.locations       = "ok"; }
   catch (err) { console.error("syncLocations failed:", err);       errors.push(`locations: ${err.message}`);       results.locations       = "failed"; await logError({ source: "syncLocations",       error: err, tenantId }); }
+  lap("locations");
 
   try { await syncInventoryItems(credentials, tenantId);  results.inventoryItems  = "ok"; }
   catch (err) { console.error("syncInventoryItems failed:", err);  errors.push(`inventoryItems: ${err.message}`);  results.inventoryItems  = "failed"; await logError({ source: "syncInventoryItems",  error: err, tenantId }); }
+  lap("inventoryItems");
 
   try { await syncInventoryLevels(credentials, tenantId); results.inventoryLevels = "ok"; }
   catch (err) { console.error("syncInventoryLevels failed:", err); errors.push(`inventoryLevels: ${err.message}`); results.inventoryLevels = "failed"; await logError({ source: "syncInventoryLevels", error: err, tenantId }); }
+  lap("inventoryLevels");
 
+  timings.totalMs = Date.now() - startedAt;
+  console.log("sync/all timings (ms):", JSON.stringify(timings));
   const last_synced_at = new Date().toISOString();
   await supabase.from("sync_status").upsert(
     { sync_type: "all", last_synced_at, tenant_id: tenantId },
     { onConflict: "sync_type,tenant_id" }
   );
 
-  if (errors.length > 0) return NextResponse.json({ success: false, results, errors, last_synced_at }, { status: 207 });
-  return NextResponse.json({ success: true, results, last_synced_at });
+  if (errors.length > 0) return NextResponse.json({ success: false, results, errors, timings, last_synced_at }, { status: 207 });
+  return NextResponse.json({ success: true, results, timings, last_synced_at });
 }
