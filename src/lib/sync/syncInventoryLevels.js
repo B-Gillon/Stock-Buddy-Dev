@@ -39,15 +39,17 @@ export default async function syncInventoryLevels(credentials = {}, tenantId) {
 
   if (processed.length === 0) return { count: 0 };
 
-  const { error: upsertError } = await supabase
-    .from("inventory_levels")
-    .upsert(processed, {
-      onConflict:       "inventory_item_id,location_id",
-      ignoreDuplicates: false,
-    });
+  for (let i = 0; i < processed.length; i += 1000) {
+    const { error: upsertError } = await supabase
+      .from("inventory_levels")
+      .upsert(processed.slice(i, i + 1000), {
+        onConflict:       "inventory_item_id,location_id",
+        ignoreDuplicates: false,
+      });
 
-  if (upsertError) {
-    throw new Error(`Failed to upsert inventory levels: ${upsertError.message}`);
+    if (upsertError) {
+      throw new Error(`Failed to upsert inventory levels: ${upsertError.message}`);
+    }
   }
 
   await supabase.from("sync_status").upsert(

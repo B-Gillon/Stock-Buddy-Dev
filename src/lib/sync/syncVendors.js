@@ -4,18 +4,20 @@
 // Must run after syncProducts.
 
 import { supabase } from "@/lib/supabaseClient";
+import fetchAllRows from "@/lib/sync/fetchAllRows";
 
 export default async function syncVendors(tenantId) {
   if (!tenantId) throw new Error("syncVendors requires a tenantId");
 
   // ── Fetch products for this tenant with a vendor value ────────────────────
-  const { data: products, error: productsError } = await supabase
-    .from("products")
-    .select("id, vendor")
-    .eq("tenant_id", tenantId)
-    .not("vendor", "is", null);
-
-  if (productsError) throw new Error(`Failed to fetch products: ${productsError.message}`);
+  const products = await fetchAllRows(() =>
+    supabase
+      .from("products")
+      .select("id, vendor")
+      .eq("tenant_id", tenantId)
+      .not("vendor", "is", null)
+      .order("id")
+  ).catch((e) => { throw new Error(`Failed to fetch products: ${e.message}`); });
 
   const distinctVendors = [...new Set(products.map((p) => p.vendor).filter(Boolean))];
 
@@ -61,13 +63,17 @@ export default async function syncVendors(tenantId) {
   }
 
   // ── Back-fill vendor_id on products ───────────────────────────────────────
+  // The ids go in the request URL, so send them in chunks (one huge list gets "Bad Request").
+  const CHUNK = 100;
   for (const [vendorId, productIds] of vendorToProductIds.entries()) {
-    const { error: updateError } = await supabase
-      .from("products")
-      .update({ vendor_id: vendorId })
-      .eq("tenant_id", tenantId)
-      .in("id", productIds);
-    if (updateError) throw new Error(`Failed to update product vendor_ids: ${updateError.message}`);
+    for (let i = 0; i < productIds.length; i += CHUNK) {
+      const { error: updateError } = await supabase
+        .from("products")
+        .update({ vendor_id: vendorId })
+        .eq("tenant_id", tenantId)
+        .in("id", productIds.slice(i, i + CHUNK));
+      if (updateError) throw new Error(`Failed to update product vendor_ids: ${updateError.message}`);
+    }
   }
 
   // ── Stamp sync_status ─────────────────────────────────────────────────────

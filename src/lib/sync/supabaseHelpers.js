@@ -35,13 +35,15 @@ export async function insertRows(table, rows, tenantId) {
     default:                 conflictColumn = "id";
   }
 
-  const { error } = await supabase.from(table).upsert(stamped, {
-    onConflict: conflictColumn,
-  });
-
-  if (error) {
-    console.error(`Error inserting into ${table}:`, error);
-    throw new Error(`Failed to upsert into ${table}: ${error.message}`);
+  // Send in batches so one request never carries tens of thousands of rows.
+  for (let i = 0; i < stamped.length; i += 1000) {
+    const { error } = await supabase.from(table).upsert(stamped.slice(i, i + 1000), {
+      onConflict: conflictColumn,
+    });
+    if (error) {
+      console.error(`Error inserting into ${table}:`, error);
+      throw new Error(`Failed to upsert into ${table}: ${error.message}`);
+    }
   }
 }
 

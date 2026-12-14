@@ -2,6 +2,7 @@ import fetchProducts from "./fetchProducts";
 import processProducts from "./processProducts";
 import processVariants from "./processVariants";
 import { supabase, insertRows, updateSyncStatus } from "./supabaseHelpers";
+import fetchAllRows from "./fetchAllRows";
 import { getMaxVariantsPerProduct } from "./syncSettings";
 
 export default async function syncProducts(credentials = {}, tenantId) {
@@ -23,15 +24,15 @@ export default async function syncProducts(credentials = {}, tenantId) {
   await updateSyncStatus("products", tenantId);
 
   // 3. FETCH REAL PRODUCT UUIDs — scoped to this tenant only
-  const { data: productRows, error: productFetchError } = await supabase
-    .from("products")
-    .select("id, shopify_product_id, category, collection, vendor, status, tags")
-    .eq("tenant_id", tenantId);
-
-  if (productFetchError) {
-    console.error("Error fetching product UUIDs:", productFetchError);
-    return;
-  }
+  // Read in pages: one request returns at most 1,000 rows, and any product missed here
+  // would silently lose all of its variants.
+  const productRows = await fetchAllRows(() =>
+    supabase
+      .from("products")
+      .select("id, shopify_product_id, category, collection, vendor, status, tags")
+      .eq("tenant_id", tenantId)
+      .order("id")
+  ).catch((e) => { throw new Error(`Failed to fetch product UUIDs: ${e.message}`); });
 
   // Build lookup maps
   const productIdMap = {};

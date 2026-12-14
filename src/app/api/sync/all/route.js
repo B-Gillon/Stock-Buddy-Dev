@@ -11,6 +11,9 @@ import syncLocations       from "@/lib/sync/syncLocations";
 import syncInventoryItems  from "@/lib/sync/syncInventoryItems";
 import syncInventoryLevels from "@/lib/sync/syncInventoryLevels";
 
+// Large catalogs take minutes (the 1,000-product test needed well over 100 seconds).
+export const maxDuration = 300;
+
 export async function POST(request) {
   const tenantId = await getTenantId(request);
   const results  = {};
