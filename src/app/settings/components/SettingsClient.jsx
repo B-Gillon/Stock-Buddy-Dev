@@ -390,19 +390,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber }) {
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
             {activeTab === 'Shipping' && <ShipmentSettingsTab />}
-            {activeTab === 'Email Alerts' && (
-              <div className="space-y-8">
-                <section>
-                  <h2 className="text-base font-semibold text-gray-900 mb-4">Email Setup</h2>
-                  <EmailTab />
-                </section>
-                <div className="border-t border-gray-200" />
-                <section>
-                  <h2 className="text-base font-semibold text-gray-900 mb-4">Email Alerts</h2>
-                  <EmailAlertsTab />
-                </section>
-              </div>
-            )}
+            {activeTab === 'Email Alerts' && <EmailAlertsTab firstEmail={{ title: 'New PO Order', content: <EmailTab /> }} />}
             {activeTab === 'Scheduler' && <SchedulerTab />}
             {activeTab === 'Users'           && <UsersTab />}
           </div>

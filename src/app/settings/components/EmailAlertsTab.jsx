@@ -7,7 +7,10 @@ import { useState, useEffect, useRef } from 'react';
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
 const lbl = 'block text-xs font-medium text-gray-500 mb-1';
 
-export default function EmailAlertsTab() {
+// firstEmail: { title, content } is listed first, above the alerts, and shows its own editor (the email sent to a supplier with a new PO).
+const FIRST = '__first__';
+
+export default function EmailAlertsTab({ firstEmail = null }) {
   const [alerts, setAlerts] = useState(null);
   const [saved, setSaved] = useState('');
   const [sel, setSel] = useState(null);
@@ -19,7 +22,7 @@ export default function EmailAlertsTab() {
 
   useEffect(() => {
     fetch('/api/settings/alerts').then((r) => r.json()).then((d) => {
-      setAlerts(d.alerts ?? []); setSaved(JSON.stringify(d.alerts ?? [])); setSel(d.alerts?.[0]?.type ?? null);
+      setAlerts(d.alerts ?? []); setSaved(JSON.stringify(d.alerts ?? [])); setSel(firstEmail ? FIRST : (d.alerts?.[0]?.type ?? null));
     }).catch(() => setAlerts([]));
   }, []);
 
@@ -51,7 +54,7 @@ export default function EmailAlertsTab() {
   }
 
   if (!alerts) return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
-  const a = alerts.find((x) => x.type === sel);
+  const a = sel === FIRST ? null : alerts.find((x) => x.type === sel);
   return (
     <div className="space-y-4">
       <div>
@@ -63,6 +66,12 @@ export default function EmailAlertsTab() {
       <div className="flex gap-5">
         {/* Alert list */}
         <nav className="w-60 shrink-0 space-y-1">
+          {firstEmail && (
+            <button type="button" onClick={() => setSel(FIRST)}
+              className={`w-full rounded-md px-3 py-2 text-left text-sm transition ${sel === FIRST ? 'bg-blue-50 font-medium text-blue-700' : 'text-gray-700 hover:bg-gray-100'}`}>
+              {firstEmail.title}
+            </button>
+          )}
           {alerts.map((x) => (
             <button key={x.type} type="button" onClick={() => setSel(x.type)}
               className={`w-full rounded-md px-3 py-2 text-left text-sm transition ${x.type === sel ? 'bg-blue-50 font-medium text-blue-700' : 'text-gray-700 hover:bg-gray-100'}`}>
@@ -70,6 +79,8 @@ export default function EmailAlertsTab() {
             </button>
           ))}
         </nav>
+
+        {sel === FIRST && firstEmail && <div className="min-w-0 flex-1">{firstEmail.content}</div>}
 
         {/* Editor */}
         {a && (
@@ -117,10 +128,10 @@ export default function EmailAlertsTab() {
           </aside>
         )}
       </div>
-      <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+      {sel !== FIRST && <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
         {status && <span className={`text-sm ${status.ok ? 'text-green-600' : 'text-red-600'}`}>{status.text}</span>}
         <button type="button" onClick={save} disabled={saving || dirtyTypes.size === 0} className="inline-flex items-center px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Changes'}</button>
-      </div>
+      </div>}
     </div>
   );
 }
