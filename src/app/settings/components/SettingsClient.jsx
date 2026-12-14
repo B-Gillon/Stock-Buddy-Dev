@@ -8,7 +8,6 @@ import UsersTab from './UsersTab';
 import ShipmentSettingsTab from './ShipmentSettingsTab';
 import EmailAlertsTab from './EmailAlertsTab';
 import SchedulerTab from './SchedulerTab';
-import SyncTab from './SyncTab';
 
 // ── Shared UI helpers ──────────────────────────────────────────────────────────
 
@@ -313,38 +312,34 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
   const displayNextNumber = poNumberLocked ? initialPoNextNumber : (nextPoNumber || '1');
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7 space-y-8">
 
-      <div>
-        <h3 className="text-sm font-semibold text-gray-800 mb-1">PO Number Format</h3>
-        <p className="text-xs text-gray-500 mb-3">
-          Define the format for generated PO numbers. Use{' '}
-          <code className="bg-gray-100 px-1 rounded text-xs">{'{DATE}'}</code> for the current date and{' '}
-          <code className="bg-gray-100 px-1 rounded text-xs">{'{NUM}'}</code> for the sequence number.
-        </p>
-        <div className="max-w-sm">
-          <Input type="text" value={poFormat} onChange={(e) => setPoFormat(e.target.value)} placeholder="e.g. PO-{DATE}-{NUM}" />
-        </div>
-        {poFormat && (
-          <p className="text-xs text-gray-500 mt-2">
-            Example: <span className="font-mono text-gray-700">
-              {poFormat
-                .replace('{DATE}', new Date().toISOString().slice(0, 10).replace(/-/g, ''))
-                .replace('{NUM}', String(displayNextNumber).padStart(4, '0'))
-              }
-            </span>
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+        <div className="w-72">
+          <h3 className="text-sm font-semibold text-gray-800 mb-1">PO Number Format</h3>
+          <p className="text-xs text-gray-500 mb-3">
+            Use <code className="bg-gray-100 px-1 rounded text-xs">{'{DATE}'}</code> for the current date and{' '}
+            <code className="bg-gray-100 px-1 rounded text-xs">{'{NUM}'}</code> for the sequence number.
           </p>
-        )}
-      </div>
+          <Input type="text" value={poFormat} onChange={(e) => setPoFormat(e.target.value)} placeholder="e.g. PO-{DATE}-{NUM}" />
+          {poFormat && (
+            <p className="text-xs text-gray-500 mt-2">
+              Example: <span className="font-mono text-gray-700">
+                {poFormat
+                  .replace('{DATE}', new Date().toISOString().slice(0, 10).replace(/-/g, ''))
+                  .replace('{NUM}', String(displayNextNumber).padStart(4, '0'))
+                }
+              </span>
+            </p>
+          )}
+        </div>
 
-      <div className="border-t border-gray-100" />
-
-      <div>
-        <h3 className="text-sm font-semibold text-gray-800 mb-1">Next PO Number</h3>
-        <p className="text-xs text-gray-500 mb-3">
-          Set the starting sequence number for PO generation. This can only be set once and cannot be changed after saving.
-        </p>
-        <div className="max-w-xs">
+        <div className="w-44">
+          <h3 className="text-sm font-semibold text-gray-800 mb-1">Next PO Number</h3>
+          <p className="text-xs text-gray-500 mb-3">
+            Starting sequence number. Can only be set once.
+          </p>
           {poNumberLocked ? (
             <div className="flex items-center gap-2">
               <p className="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-500 w-full">
@@ -353,20 +348,12 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
               <span className="text-xs text-gray-400 whitespace-nowrap">Locked</span>
             </div>
           ) : (
-            <Input
-              type="number"
-              min="1"
-              value={nextPoNumber}
-              onChange={(e) => setNextPoNumber(e.target.value)}
-              placeholder="e.g. 1000"
-            />
+            <Input type="number" min="1" value={nextPoNumber} onChange={(e) => setNextPoNumber(e.target.value)} placeholder="e.g. 1000" />
+          )}
+          {!poNumberLocked && (
+            <p className="text-xs text-amber-600 mt-2">⚠ Once saved, this value cannot be changed.</p>
           )}
         </div>
-        {!poNumberLocked && (
-          <p className="text-xs text-amber-600 mt-2">
-            ⚠ Once saved, this value cannot be changed.
-          </p>
-        )}
       </div>
 
       <div className="border-t border-gray-100" />
@@ -389,12 +376,17 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
       {!poNumberLocked && <SaveButton onClick={handleSave} saving={saving} />}
 
     </div>
+
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
+      <CSVTab />
+    </div>
+    </div>
   );
 }
 
 // ── Main Settings component ────────────────────────────────────────────────────
 
-const TABS = ['PDF', 'CSV', 'Email', 'Purchase Orders', 'Shipment Settings', 'Email Alerts', 'Scheduler', 'Sync', 'Users'];
+const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Email Alerts', 'Scheduler', 'Users'];
 
 export default function SettingsClient({ suppliers, locations, poNextNumber }) {
   const [activeTab, setActiveTab] = useState('PDF');
@@ -426,15 +418,25 @@ export default function SettingsClient({ suppliers, locations, poNextNumber }) {
         {/* Content */}
         {activeTab === 'PDF' ? (
           <PDFTab />
+        ) : activeTab === 'Purchase Orders' ? (
+          <PurchaseOrdersTab poNextNumber={poNextNumber} />
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
-            {activeTab === 'CSV'             && <CSVTab />}
-            {activeTab === 'Email'           && <EmailTab />}
-            {activeTab === 'Purchase Orders' && <PurchaseOrdersTab poNextNumber={poNextNumber} />}
-            {activeTab === 'Shipment Settings' && <ShipmentSettingsTab />}
-            {activeTab === 'Email Alerts' && <EmailAlertsTab />}
+            {activeTab === 'Shipping' && <ShipmentSettingsTab />}
+            {activeTab === 'Email Alerts' && (
+              <div className="space-y-8">
+                <section>
+                  <h2 className="text-base font-semibold text-gray-900 mb-4">Email Setup</h2>
+                  <EmailTab />
+                </section>
+                <div className="border-t border-gray-200" />
+                <section>
+                  <h2 className="text-base font-semibold text-gray-900 mb-4">Email Alerts</h2>
+                  <EmailAlertsTab />
+                </section>
+              </div>
+            )}
             {activeTab === 'Scheduler' && <SchedulerTab />}
-            {activeTab === 'Sync' && <SyncTab />}
             {activeTab === 'Users'           && <UsersTab />}
           </div>
         )}

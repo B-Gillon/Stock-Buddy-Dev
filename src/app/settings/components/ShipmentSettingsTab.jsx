@@ -1,5 +1,5 @@
 'use client';
-// Settings → Shipment Settings: choose which optional shipment/carton fields suppliers see, and which are required.
+// Settings → Shipping: choose which optional shipment/carton fields suppliers see, and which are required.
 import { useEffect, useState } from 'react';
 import { Toast, useToast } from '@/shared/components/ui/Toast';
 import { CARTON_FIELDS, SHIPMENT_FIELDS, normalizeConfig } from '@/lib/shipmentFields';
