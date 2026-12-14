@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import AppLayout from '@/shared/components/layout/AppLayout';
 import PDFTab from './PDFTab';
 import CSVTab from './CSVTab';
@@ -81,7 +81,17 @@ Stock Buddy`;
 
 // ── Tab: Email ─────────────────────────────────────────────────────────────────
 
+const PO_EMAIL_TAGS = [
+  { tag: 'po_number',     text: 'The purchase order number.' },
+  { tag: 'supplier_name', text: "The supplier's name." },
+  { tag: 'po_date',       text: 'The date the purchase order was created.' },
+  { tag: 'expected_date', text: 'The requested ship date.' },
+];
+
 function EmailTab() {
+  const subjectRef = useRef(null);
+  const bodyRef    = useRef(null);
+  const lastField  = useRef('body');
   const [saving,      setSaving]      = useState(false);
   const [loading,     setLoading]     = useState(true);
   const [saveStatus,  setSaveStatus]  = useState(null); // 'saved' | 'error'
@@ -106,6 +116,18 @@ function EmailTab() {
     }
     load();
   }, []);
+
+  // Puts the tag where the cursor was in the subject or body
+  function insertTag(tag) {
+    const isSubject = lastField.current === 'subject';
+    const el   = isSubject ? subjectRef.current : bodyRef.current;
+    const cur  = isSubject ? subject : body;
+    const text = `{{${tag}}}`;
+    const start = el?.selectionStart ?? cur.length, end = el?.selectionEnd ?? cur.length;
+    const next = cur.slice(0, start) + text + cur.slice(end);
+    (isSubject ? setSubject : setBody)(next);
+    requestAnimationFrame(() => { if (el) { el.focus(); el.setSelectionRange(start + text.length, start + text.length); } });
+  }
 
   function handleReset() {
     setSubject(DEFAULT_EMAIL_SUBJECT);
@@ -158,23 +180,17 @@ function EmailTab() {
   }
 
   return (
-    <div className="space-y-6">
-
-      <div className="bg-blue-50 border border-blue-100 rounded-md px-4 py-3">
-        <p className="text-xs text-blue-700 font-medium mb-1">Available template variables</p>
-        <p className="text-xs text-blue-600 font-mono">
-          {'{{po_number}}  {{supplier_name}}  {{po_date}}  {{expected_date}}'}
-        </p>
-      </div>
+    <div className="flex gap-5">
+    <div className="min-w-0 flex-1 space-y-6">
 
       <div>
         <Label>Email Subject Template</Label>
-        <Input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} />
+        <Input ref={subjectRef} type="text" value={subject} onFocus={() => { lastField.current = 'subject'; }} onChange={(e) => setSubject(e.target.value)} />
       </div>
 
       <div>
         <Label>Email Body Template</Label>
-        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} />
+        <Textarea ref={bodyRef} value={body} onFocus={() => { lastField.current = 'body'; }} onChange={(e) => setBody(e.target.value)} rows={10} />
       </div>
 
       <div>
@@ -209,6 +225,20 @@ function EmailTab() {
       </div>
 
       <SaveButton onClick={handleSave} saving={saving} />
+    </div>
+
+    <aside className="w-64 shrink-0 self-start rounded-lg border border-gray-200 bg-gray-50 p-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Tags</h3>
+      <p className="mt-1 text-xs text-gray-500">Click a tag to put it in the subject or message. Each one is replaced with the real value when the email is sent.</p>
+      <ul className="mt-2 space-y-2">
+        {PO_EMAIL_TAGS.map((t) => (
+          <li key={t.tag}>
+            <button type="button" onClick={() => insertTag(t.tag)} className="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-blue-700 ring-1 ring-gray-200 hover:bg-blue-50">{`{{${t.tag}}}`}</button>
+            <p className="mt-0.5 text-xs text-gray-500">{t.text}</p>
+          </li>
+        ))}
+      </ul>
+    </aside>
 
       {/* ── Email Preview Modal ─────────────────────────────────────────────
           Uses max-h-[90vh] + overflow-y-auto so it never clips off screen.
@@ -353,7 +383,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
 
 // ── Main Settings component ────────────────────────────────────────────────────
 
-const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Email Alerts', 'Scheduler', 'Users'];
+const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'Users'];
 
 export default function SettingsClient({ suppliers, locations, poNextNumber }) {
   const [activeTab, setActiveTab] = useState('PDF');
@@ -390,7 +420,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber }) {
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
             {activeTab === 'Shipping' && <ShipmentSettingsTab />}
-            {activeTab === 'Email Alerts' && <EmailAlertsTab firstEmail={{ title: 'New PO Order', content: <EmailTab /> }} />}
+            {activeTab === 'Emails' && <EmailAlertsTab firstEmail={{ title: 'New PO Order', content: <EmailTab /> }} />}
             {activeTab === 'Scheduler' && <SchedulerTab />}
             {activeTab === 'Users'           && <UsersTab />}
           </div>

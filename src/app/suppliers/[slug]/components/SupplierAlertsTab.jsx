@@ -40,7 +40,7 @@ export default function SupplierAlertsTab({ supplierId }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-sm font-semibold text-gray-800">Email Alerts</h3>
-          <p className="mt-0.5 text-xs text-gray-500">Choose which alerts are used for this supplier and who gets them. What each email says is set in Settings → Email Alerts.</p>
+          <p className="mt-0.5 text-xs text-gray-500">Choose which alerts are used for this supplier and who gets them. What each email says is set in Settings → Emails.</p>
         </div>
         <Button onClick={save} disabled={!dirty || saving}>{saving ? "Saving…" : "Save"}</Button>
       </div>
@@ -65,7 +65,7 @@ export default function SupplierAlertsTab({ supplierId }) {
                   <textarea rows={2} className={inputCls} disabled={!a.enabled} value={a.bcc} onChange={(e) => edit(a.type, "bcc", e.target.value)} />
                 </div>
               </div>
-              <p className="mt-1 text-xs text-gray-400">Separate addresses with commas. Up to 10 each. Any CC / BCC set for this alert in Settings → Email Alerts is added automatically.</p>
+              <p className="mt-1 text-xs text-gray-400">Separate addresses with commas. Up to 10 each. Any CC / BCC set for this alert in Settings → Emails is added automatically.</p>
             </div>
           </div>
         ))}

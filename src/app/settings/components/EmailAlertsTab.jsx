@@ -58,9 +58,9 @@ export default function EmailAlertsTab({ firstEmail = null }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-gray-900">Email Alerts</h2>
+        <h2 className="text-base font-semibold text-gray-900">Emails</h2>
         <p className="mt-1 text-sm text-gray-500">
-          What each alert email says. To turn an alert on for a supplier and choose who receives it, open the supplier and go to its <span className="font-medium">Email Alerts</span> tab.
+          What each email says. To turn an alert on for a supplier and choose who receives it, open the supplier and go to its <span className="font-medium">Email Alerts</span> tab.
         </p>
       </div>
       <div className="flex gap-5">
