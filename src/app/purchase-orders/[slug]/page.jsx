@@ -168,7 +168,7 @@ export default async function PurchaseOrderDetailPage({ params, searchParams }) 
         {view === "history" ? (
           <POHistoryTable rows={history} poId={flatPO.id} openSftpCount={openSftpCount} />
         ) : view === "shipments" ? (
-          <ShipmentsView poId={flatPO.id} lines={flatLines} />
+          <ShipmentsView poId={flatPO.id} lines={flatLines} status={flatPO.status} currency={currencyCode} tenantId={tenantId} supplierId={flatPO.supplier_id} />
         ) : (
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">

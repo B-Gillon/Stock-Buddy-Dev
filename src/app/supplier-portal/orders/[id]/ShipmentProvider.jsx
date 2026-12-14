@@ -27,6 +27,11 @@ export function HideWhileCreating({ children }) {
   return creating ? null : children;
 }
 
+export function ShowWhileCreating({ children }) {
+  const { creating } = useContext(Ctx);
+  return creating ? children : null;
+}
+
 export function CreateShipmentButton({ enabled, hint }) {
   const { creating, setCreating } = useContext(Ctx);
   if (creating) return null;
@@ -132,7 +137,7 @@ export function ItemQtyTable({ lines, carton, leftFor, onQty, idCols, cfg, onLx 
       <thead>
         <tr className="border-b border-gray-100 text-left text-xs text-gray-500">
           {idCols.map((c) => <th key={c.id} className="py-1 pr-3 font-medium">{c.label}</th>)}<th className="py-1 pr-3 font-medium">Description</th>
-          <th className="py-1 pr-3 font-medium">Left to Ship</th><th className="py-1 pr-3 font-medium">Carton Qty</th>
+          <th className="py-1 pr-3 font-medium">Left to Ship</th><th className="py-1 pr-3 font-medium">Carton Qty<span className="text-red-600"> *</span></th>
           {lotOn && <th className="py-1 pr-3 font-medium">Lot Number{cfg.lot_number.required ? <span className="text-red-600"> *</span> : null}</th>}
           {expOn && <th className="py-1 font-medium">Expire Date{cfg.expiration_date.required ? <span className="text-red-600"> *</span> : null}</th>}
         </tr>
@@ -178,7 +183,8 @@ const caseLabelUrl = (c, n, poId, le) => hasCaseNo(c)
   : (c?.f?.sscc ? labelUrl(c.f.sscc, le) : null);
 const SSCC_PLACEHOLDER = '000000000000000000';
 
-export function LinesTable({ poId, lines, currency, exportLinks, config, lineColumns, labels }) {
+// retailer: the retailer creates the shipment on the supplier's behalf (PO > Shipments); no supplier-only calls, no SSCC labels
+export function LinesTable({ poId, lines, currency, exportLinks, config, lineColumns, labels, retailer = false }) {
   const router = useRouter();
   const { creating, setCreating, setLastShipmentId } = useContext(Ctx);
   const [saved, setSaved] = useState([]);          // cartons already saved, in order
@@ -202,6 +208,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
     const next = { ...cols, [id]: !cols[id] };
     if (!Object.values(next).some(Boolean)) return; // keep at least one
     setCols(next);
+    if (retailer) return;
     try {
       await fetch('/api/supplier-portal/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineColumns: next }) });
     } catch { /* the choice still applies on this screen */ }
@@ -228,7 +235,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
   const cartonPayload = (c) => ({ ...c.f, lines: lines.map((l) => ({ lineId: l.id, sku: l.sku, qty: qtyIn(c, l.id), lot_number: c.lx?.[l.id]?.lot ?? '', expiration_date: c.lx?.[l.id]?.exp ?? '' })).filter((x) => x.qty) });
   // Has any lot on these cartons already been used on an earlier shipment? ('' = no)
   async function usedLotsError(cartons) {
-    if (!lotCfg.visible) return '';
+    if (!lotCfg.visible || retailer) return ''; // the server checks lots again when the shipment is saved
     const lots = cartons.flatMap((c) => lines.filter((l) => qtyIn(c, l.id) > 0).map((l) => (c.lx?.[l.id]?.lot ?? '').trim())).filter(Boolean);
     if (!lots.length) return '';
     try {
@@ -320,7 +327,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
         }
       }
       const body = { poId, shipment, cartons: cartons.map(cartonPayload) };
-      const res = await fetch('/api/supplier-portal/shipments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, clientDate: today() }) });
+      const res = await fetch(retailer ? `/api/purchase-orders/${poId}/shipments` : '/api/supplier-portal/shipments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, clientDate: today() }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) { w?.close(); setError(data.error || 'Something went wrong.'); setBusy(false); return; }
       if (w) w.location.href = labels.printMode === 'end' ? `/supplier-portal/labels?shipment=${data.shipmentId}` : labelUrl(cartons[cartons.length - 1].f.sscc, cartonLotExp(cartons[cartons.length - 1], lines));
@@ -386,7 +393,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
                 if (id === 'carton_qty') return (
                   <th key={id} className={th}>
                     <button type="button" onClick={fillCurrent} title={`Fill Carton ${curNo} with every remaining unshipped quantity`}
-                      className="cursor-pointer font-medium text-gray-600 hover:text-gray-900">Carton Qty</button>
+                      className="cursor-pointer font-medium text-gray-600 hover:text-gray-900">Carton Qty<span className="text-red-600"> *</span></button>
                   </th>
                 );
                 if (id === 'image') return <th key={id} className={th}></th>;

@@ -2,6 +2,9 @@
 // SERVER COMPONENT — every shipment on this PO, with its details and cartons.
 import { supabase } from "@/lib/supabaseClient";
 import Card from "@/shared/components/ui/Card";
+import { loadShipmentConfig } from "@/lib/shipmentSettings";
+import { normalizeLineColumns } from "@/lib/supplierColumns";
+import RetailerShipmentCreator from "./RetailerShipmentCreator";
 
 const fmtDate = (v) => {
   if (!v) return "—";
@@ -20,7 +23,7 @@ function Item({ label, children }) {
   );
 }
 
-export default async function ShipmentsView({ poId, lines }) {
+export default async function ShipmentsView({ poId, lines, status, currency, tenantId, supplierId }) {
   const { data: shipments } = await supabase.from("shipments").select("*").eq("po_id", poId).order("created_at", { ascending: true });
   const ids = (shipments ?? []).map((s) => s.id);
   const [{ data: cartons }, { data: items }] = ids.length
@@ -36,15 +39,30 @@ export default async function ShipmentsView({ poId, lines }) {
     return l ? `${l.sku || `Line ${l.line_no}`}` : "—";
   };
 
+  // The retailer can create a shipment for the supplier (same rules as the supplier's own screen)
+  const config = await loadShipmentConfig(tenantId, supplierId);
+  const canShip = ["waiting_to_ship", "partially_shipped", "partially_received"].includes(status);
+  const formLines = lines.map((l) => ({
+    id: l.id, lineNo: l.line_no, sku: l.sku, supplierSku: l.supplier_sku ?? null,
+    barcode: l.barcode || l.supplier_barcode || null, title: l.display_title ?? l.title, image: l.image_src ?? null,
+    ordered: l.order_qty_units ?? 0, shipped: l.shipped_qty_units ?? 0, received: l.received_qty_units ?? 0,
+    unitCost: l.unit_cost, extended: l.extended_cost,
+  }));
+  const wrap = (content) => (
+    <RetailerShipmentCreator canShip={canShip} poId={poId} lines={formLines} currency={currency} config={config} lineColumns={normalizeLineColumns(null)}>
+      {content}
+    </RetailerShipmentCreator>
+  );
+
   if (!shipments?.length) {
-    return (
+    return wrap(
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-4 py-10 text-center text-sm text-gray-400">
         No shipments have been created for this purchase order yet.
       </div>
     );
   }
 
-  return (
+  return wrap(
     <div className="space-y-4">
       {shipments.map((s) => {
         const cs = (cartons ?? []).filter((c) => c.shipment_id === s.id);
