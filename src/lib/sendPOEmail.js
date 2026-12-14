@@ -269,9 +269,30 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
     supplierNumber: po.supplier.supplier_number,
     poDate:         po.po_date,
   });
-  const subject  = isResend
-    ? `Purchase Order ${po.po_number} (Revised)`
-    : `Purchase Order ${po.po_number}`;
+  // ── Saved "New PO Order" template (Settings → Emails) ──────────────────────
+  // If the retailer saved a subject / body / reply-to there, those are used; anything left
+  // blank falls back to the standard wording below.
+  const tpl = {};
+  try {
+    const { data: tplRows } = await supabase
+      .from('settings')
+      .select('key, value')
+      .eq('tenant_id', po.tenant_id)
+      .in('key', ['email.subject', 'email.body', 'email.reply_to']);
+    for (const r of tplRows ?? []) tpl[r.key] = (r.value ?? '').trim();
+  } catch (e) {
+    console.error('Failed to fetch email template, using defaults:', e.message);
+  }
+  const tagValues = {
+    po_number:     po.po_number ?? '',
+    supplier_name: po.supplier.supplier_name ?? '',
+    po_date:       po.po_date ? new Date(po.po_date).toLocaleDateString('en-US') : '',
+    expected_date: po.expected_date ? new Date(po.expected_date).toLocaleDateString('en-US') : 'TBD',
+  };
+  const fillTags = (t) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in tagValues ? tagValues[k] : m));
+
+  const baseSubject = tpl['email.subject'] ? fillTags(tpl['email.subject']) : `Purchase Order ${po.po_number}`;
+  const subject  = isResend ? `${baseSubject} (Revised)` : baseSubject;
   // ── Acknowledgement (set per supplier on the Print/Export tab) ─────────────
   // Only applies to emailed POs; SFTP-only suppliers have no one to send a link to.
   let ack = null;
@@ -292,7 +313,16 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
   const poDateLine = `PO Date: ${po.po_date ? new Date(po.po_date).toLocaleDateString('en-US') : ''}`;
   const expectedLine = `Requested Ship Date: ${po.expected_date ? new Date(po.expected_date).toLocaleDateString('en-US') : 'TBD'}`;
 
-  const bodyText = [
+  const customBody = tpl['email.body'] ? fillTags(tpl['email.body']) : null;
+
+  const bodyText = customBody
+    ? [
+        customBody,
+        ...(ackUrl
+          ? ['', 'Please acknowledge this order, and let us know your expected ship date, using this link:', ackUrl]
+          : []),
+      ].join('\n')
+    : [
     `Dear ${po.supplier.supplier_name},`,
     '',
     introLine,
@@ -308,7 +338,18 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
     'Stock Buddy',
   ].join('\n');
 
-  const bodyHtml = ackUrl
+  const customBodyHtml = customBody
+    ? `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">`
+      + customBody.split(/\n{2,}/).map((para) => `<p>${escapeHtml(para).replace(/\n/g, '<br>')}</p>`).join('')
+      + (ackUrl
+        ? `<p>Please acknowledge this order, and let us know your expected ship date:</p>${ackButtonHtml(ackUrl)}`
+        : '')
+      + `</div>`
+    : null;
+
+  const bodyHtml = customBodyHtml
+    ? (ackUrl ? customBodyHtml : undefined)
+    : ackUrl
     ? `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">`
       + `<p>Dear ${escapeHtml(po.supplier.supplier_name)},</p>`
       + `<p>${escapeHtml(introLine)}</p>`
@@ -343,6 +384,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
         to:      toList.join(', '),
         cc:      ccList.length  > 0 ? ccList.join(', ')  : undefined,
         bcc:     bccList.length > 0 ? bccList.join(', ') : undefined,
+        replyTo: tpl['email.reply_to'] || undefined,
         subject,
         text:    bodyText,
         html:    bodyHtml,
