@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { supabase } from "@/lib/supabaseClient";
 import { getTenantIdFromHeaders } from "@/lib/tenants";
 import { notFound } from "next/navigation";
+import { getLocationSettings } from "@/lib/locationSettings";
 import ClientLocationDetailPage from "./components/ClientLocationDetailPage";
 
 function toSlug(name) {
@@ -45,6 +46,7 @@ export default async function LocationDetailPage({ params }) {
       .order("name", { ascending: true }),
   ]);
 
+  const settings         = await getLocationSettings(tenantId, location.id);
   const levels           = inventoryRes.data ?? [];
   const total_inventory  = levels.reduce((sum, l) => sum + (l.available ?? 0), 0);
   const total_item_count = levels.length;
@@ -54,6 +56,7 @@ export default async function LocationDetailPage({ params }) {
     <ClientLocationDetailPage
       location={{ ...location, total_inventory, total_item_count, in_stock_count }}
       initialContacts={contactsRes.data ?? []}
+      initialSettings={settings}
       slug={slug}
     />
   );

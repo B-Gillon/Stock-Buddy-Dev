@@ -9,7 +9,7 @@ import POInfoCards from "./POInfoCards";
 import PageHeader from "@/shared/components/ui/PageHeader";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
 
-function ConfirmReceiveModal({ isOpen, onClose, onConfirm, receipts, lines, isSubmitting }) {
+function ConfirmReceiveModal({ isOpen, onClose, onConfirm, receipts, lines, isSubmitting, putawayMethod, pushesToShopify }) {
   if (!isOpen) return null;
   const totalUnits = receipts.reduce((sum, r) => sum + r.receivedQty, 0);
   return (
@@ -18,7 +18,9 @@ function ConfirmReceiveModal({ isOpen, onClose, onConfirm, receipts, lines, isSu
         <div className="border-b border-gray-100 px-6 py-4">
           <h2 className="text-base font-semibold text-gray-900">Confirm Receipt</h2>
           <p className="mt-1 text-sm text-gray-500">
-            The following quantities will be marked as received and held as Ready for Putaway. They are added to Shopify available after putaway.
+            {putawayMethod === "none" && `The following quantities will be marked as received.${pushesToShopify ? " They are added to Shopify available now." : ""}`}
+            {putawayMethod === "during_receiving" && `The following quantities will be marked as received and put away in the bin locations entered.${pushesToShopify ? " They are added to Shopify available now." : ""}`}
+            {putawayMethod !== "none" && putawayMethod !== "during_receiving" && "The following quantities will be marked as received and held as Ready for Putaway. They are added to Shopify available after putaway."}
           </p>
         </div>
         <div className="max-h-72 overflow-y-auto px-6 py-4">
@@ -58,7 +60,20 @@ function ConfirmReceiveModal({ isOpen, onClose, onConfirm, receipts, lines, isSu
   );
 }
 
-export default function ClientReceivePOPage({ po, lines, slug }) {
+const BIN_W = "w-[6.5rem]", QTY_W = "w-[4rem]";
+const putInput = "block rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-left text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100";
+const blankPut = () => ({ bin: "", qty: "" });
+
+export default function ClientReceivePOPage({ po, lines, slug, putawayMethod = "separate", pushesToShopify = false }) {
+  const during = putawayMethod === "during_receiving";
+  const [puts, setPuts] = useState(() => Object.fromEntries(lines.map((l) => [l.id, [blankPut()]])));
+  const digitsOnly = (v) => v === "" || /^\d+$/.test(v);
+  const setPut = (lineId, i, field, value) => {
+    if (!digitsOnly(value)) return;
+    setPuts((prev) => ({ ...prev, [lineId]: prev[lineId].map((s, j) => (j === i ? { ...s, [field]: value } : s)) }));
+  };
+  const addPut = (lineId) => setPuts((prev) => ({ ...prev, [lineId]: [...prev[lineId], blankPut()] }));
+  const removePut = (lineId, i) => setPuts((prev) => ({ ...prev, [lineId]: prev[lineId].filter((_, j) => j !== i) }));
   const router = useRouter();
   const { toast, showToast } = useToast();
   const [qtyInputs, setQtyInputs] = useState(() =>
@@ -120,10 +135,24 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
       .map((l) => ({ lineId: l.id, receivedQty: parseInt(qtyInputs[l.id] ?? "", 10) }))
       .filter((r) => !isNaN(r.receivedQty) && r.receivedQty > 0);
 
+  // Put Away during Receiving: bins for each received line. One bin with no quantity typed uses the whole received quantity.
+  const locationsFor = (lineId, receivedQty) => {
+    const rows = (puts[lineId] ?? []).filter((s) => s.bin !== "" || s.qty !== "");
+    if (rows.length === 1 && rows[0].bin !== "" && rows[0].qty === "") return [{ bin: rows[0].bin, qty: receivedQty }];
+    return rows.map((s) => ({ bin: s.bin, qty: parseInt(s.qty, 10) }));
+  };
+  const putProblem = (r) => {
+    if (!during) return null;
+    const locs = locationsFor(r.lineId, r.receivedQty);
+    if (locs.length === 0 || locs.some((x) => x.bin === "" || !(x.qty > 0))) return "Enter a Bin Location (and Putaway quantity) for each received line.";
+    if (locs.reduce((t, x) => t + x.qty, 0) !== r.receivedQty) return "Each line's Putaway quantities must add up to its Receive Quantity.";
+    return null;
+  };
   const receipts = buildReceipts();
+  const putError = during ? receipts.map(putProblem).find(Boolean) : null;
   const overShipped = receipts.some((r) => r.receivedQty > (lines.find((l) => l.id === r.lineId)?.receivable_qty ?? 0));
   const nothingShipped = lines.every((l) => (l.shipped_qty ?? 0) === 0);
-  const hasAnyQty = receipts.length > 0 && !overShipped;
+  const hasAnyQty = receipts.length > 0 && !overShipped && !putError;
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
@@ -131,7 +160,7 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
       const res = await fetch(`/api/purchase-orders/${po.id}/receive`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: receipts.map((r) => ({ lineId: r.lineId, qtyToReceive: r.receivedQty })), cartonIds: scanned.map((c) => c.id) }),
+        body: JSON.stringify({ lines: receipts.map((r) => ({ lineId: r.lineId, qtyToReceive: r.receivedQty, ...(during ? { locations: locationsFor(r.lineId, r.receivedQty) } : {}) })), cartonIds: scanned.map((c) => c.id) }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error ?? "Unknown error");
@@ -156,6 +185,8 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
         receipts={receipts}
         lines={lines}
         isSubmitting={isSubmitting}
+        putawayMethod={putawayMethod}
+        pushesToShopify={pushesToShopify}
       />
       <div className="space-y-4">
         <PageHeader backHref={`/purchase-orders/${slug}`} badge={<Badge status={po.status} />} />
@@ -210,6 +241,9 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
                 >
                   Receive Quantity ↓
                 </th>
+                {during && <th className="px-2 py-3 text-left font-medium">Bin Location</th>}
+                {during && <th className="px-2 py-3 text-left font-medium">Putaway</th>}
+                {during && <th className="px-2 py-3"></th>}
               </tr>
             </thead>
             <tbody>
@@ -249,6 +283,34 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
                         )}
                       </div>
                     </td>
+                    {during && (
+                      <td className="px-2 py-3 align-top">
+                        <div className="space-y-2">
+                          {puts[line.id].map((s, i) => (
+                            <input key={i} type="text" inputMode="numeric" maxLength={20} value={s.bin} disabled={line.receivable_qty <= 0}
+                              onChange={(e) => setPut(line.id, i, "bin", e.target.value)} className={`${putInput} ${BIN_W}`} aria-label="Bin Location" />
+                          ))}
+                        </div>
+                      </td>
+                    )}
+                    {during && (
+                      <td className="px-2 py-3 align-top">
+                        <div className="space-y-2">
+                          {puts[line.id].map((s, i) => (
+                            <div key={i} className="flex items-center gap-1">
+                              <input type="text" inputMode="numeric" maxLength={5} value={s.qty} disabled={line.receivable_qty <= 0}
+                                onChange={(e) => setPut(line.id, i, "qty", e.target.value)} className={`${putInput} ${QTY_W}`} aria-label="Putaway" />
+                              {i > 0 && <button type="button" onClick={() => removePut(line.id, i)} className="p-1 text-gray-400 hover:text-red-600" aria-label="Remove location" title="Remove location">×</button>}
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                    )}
+                    {during && (
+                      <td className="px-2 py-3 align-top">
+                        {line.receivable_qty > 0 && <Button variant="secondary" onClick={() => addPut(line.id)}><span aria-label="Add Location" title="Add Location" className="px-0.5 font-bold">+</span></Button>}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -262,6 +324,7 @@ export default function ClientReceivePOPage({ po, lines, slug }) {
           </div>
         )}
         {overShipped && <p className="text-sm text-red-600">A quantity is more than what has been shipped and not yet received.</p>}
+        {putError && receipts.length > 0 && <p className="text-sm text-red-600">{putError}</p>}
 
         <div className="flex items-center justify-between">
           <p className="text-xs text-gray-400">

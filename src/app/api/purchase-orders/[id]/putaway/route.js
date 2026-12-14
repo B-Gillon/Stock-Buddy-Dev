@@ -8,6 +8,8 @@ import { getTenantId } from "@/lib/tenants";
 import { supabase } from "@/lib/supabaseClient";
 import { logPOActivity } from "@/lib/logPOActivity";
 import { logError } from "@/lib/logError";
+import { getLocationSettings } from "@/lib/locationSettings";
+import { mixedLocationsError } from "@/lib/sync/po/mixedLocations";
 import { fetchPOWithLines, resolveShopifyCredentials, getShopifyLocationId, adjustShopifyAvailable, getShopifyInventoryLevel } from "@/lib/sync/po/poSyncHelpers";
 
 const BIN_RE = /^\d{1,20}$/;
@@ -56,25 +58,13 @@ export async function POST(request, { params }) {
       }
     }
 
-    // Mixed Locations Allowed (default yes). When off: no bin that already holds inventory, and no bin shared by two SKUs.
-    const { data: cfg } = await supabase.from("po_settings").select("mixed_locations_allowed").eq("tenant_id", tenantId).maybeSingle();
-    if (cfg && cfg.mixed_locations_allowed === false) {
+    // Mixed Locations Allowed is a setting of the PO's ship-to location (default: not allowed).
+    const { data: poLoc } = await supabase.from("purchase_orders").select("ship_to_location_id").eq("id", poId).eq("tenant_id", tenantId).single();
+    const locSettings = await getLocationSettings(tenantId, poLoc?.ship_to_location_id);
+    if (!locSettings.mixed_locations_allowed) {
       const skuByLine = new Map((poLines ?? []).map((l) => [l.id, l.sku || l.title]));
-      const skusByBin = {};
-      for (const r of rows) (skusByBin[r.bin_location] ??= new Set()).add(skuByLine.get(r.po_line_id));
-      for (const [bin, skus] of Object.entries(skusByBin)) {
-        if (skus.size > 1) return bad(`Bin Location ${bin} is used for more than one SKU. Mixed locations aren't allowed.`, 409);
-      }
-      const { data: po } = await supabase.from("purchase_orders").select("ship_to_location_id").eq("id", poId).eq("tenant_id", tenantId).single();
-      const bins = Object.keys(skusByBin);
-      const { data: used, error: usedErr } = await supabase.from("po_line_putaways")
-        .select("bin_location, qty, po:purchase_orders!po_id!inner ( ship_to_location_id )")
-        .eq("tenant_id", tenantId).in("bin_location", bins).eq("po.ship_to_location_id", po?.ship_to_location_id);
-      if (usedErr) throw new Error(usedErr.message);
-      const occupied = [...new Set((used ?? []).filter((u) => (u.qty ?? 0) > 0).map((u) => u.bin_location))];
-      if (occupied.length) {
-        return bad(`Bin Location ${occupied.join(", ")} already has inventory in it. Choose an empty Bin Location (mixed locations aren't allowed).`, 409);
-      }
+      const mixedErr = await mixedLocationsError({ tenantId, locationId: poLoc?.ship_to_location_id, rows, skuByLine });
+      if (mixedErr) return bad(mixedErr, 409);
     }
 
     // Putaway makes the stock sellable: add it to Shopify's available (only the part not already added).

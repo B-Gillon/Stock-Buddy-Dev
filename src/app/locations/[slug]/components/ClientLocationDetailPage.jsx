@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
+import { PUTAWAY_METHODS } from "@/lib/putawayMethods";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -137,12 +138,15 @@ function ContactModal({ contact, onSave, onClose, saving, error }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function ClientLocationDetailPage({ location, initialContacts, slug }) {
+export default function ClientLocationDetailPage({ location, initialContacts, initialSettings, slug }) {
   const router   = useRouter();
   const [contacts,     setContacts]     = useState(initialContacts);
   const [modalContact, setModalContact] = useState(null);
   const [saving,       setSaving]       = useState(false);
   const [modalError,   setModalError]   = useState(null);
+  const [settings,      setSettings]      = useState(initialSettings);
+  const [notes,         setNotes]         = useState(initialSettings.notes ?? "");
+  const [savingNotes,   setSavingNotes]   = useState(false);
   const { toast, showToast: _showToast } = useToast();
 
   function showToast(msg) { _showToast(msg); }
@@ -184,6 +188,29 @@ export default function ClientLocationDetailPage({ location, initialContacts, sl
     } finally {
       setSaving(false);
     }
+  }
+
+  async function saveSettings(patch, doneMessage) {
+    const prev = settings;
+    if (!("notes" in patch)) setSettings({ ...settings, ...patch });
+    try {
+      const res = await fetch(`/api/locations/${slug}/settings`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Save failed.");
+      setSettings(data.settings);
+      showToast(doneMessage);
+    } catch (err) {
+      setSettings(prev);
+      showToast(`Error: ${err.message}`);
+    }
+  }
+
+  async function handleSaveNotes() {
+    setSavingNotes(true);
+    await saveSettings({ notes }, "Notes saved.");
+    setSavingNotes(false);
   }
 
   async function handleDeleteContact(contact) {
@@ -327,6 +354,58 @@ export default function ClientLocationDetailPage({ location, initialContacts, sl
           )}
         </div>
 
+      </div>
+
+      {/* ── Putaway + Notes ── */}
+      <div className="flex gap-4 mb-4 items-stretch">
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 shrink-0 w-96">
+          <h2 className="text-sm font-semibold text-gray-700 mb-3">Putaway</h2>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Put Away Method</label>
+          <select
+            value={settings.putaway_method}
+            onChange={(e) => saveSettings({ putaway_method: e.target.value }, "Put Away method saved.")}
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {PUTAWAY_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mt-2">
+            {settings.putaway_method === "during_receiving" && "The bin location and putaway quantity are entered on the Receive screen. Shopify available is updated when the receipt is submitted."}
+            {settings.putaway_method === "separate" && "Received items wait as Ready for Putaway. Shopify available is updated when they are put away."}
+            {settings.putaway_method === "none" && "There is no putaway step. Shopify available is updated when the receipt is submitted."}
+          </p>
+          <label className="flex items-center gap-2 text-sm text-gray-800 mt-4">
+            <input
+              type="checkbox"
+              checked={settings.mixed_locations_allowed}
+              onChange={(e) => saveSettings({ mixed_locations_allowed: e.target.checked }, "Mixed Locations setting saved.")}
+              disabled={settings.putaway_method === "none"}
+            />
+            Mixed Locations Allowed
+          </label>
+          <p className="text-xs text-gray-500 mt-1">
+            When unchecked, a Bin Location that already has inventory in it can&apos;t be used, and the same Bin Location can&apos;t be used for two different SKUs.
+          </p>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 flex-1 min-w-0 flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-gray-700">Notes</h2>
+            <button
+              onClick={handleSaveNotes}
+              disabled={savingNotes || notes === (settings.notes ?? "")}
+              className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600 transition disabled:opacity-50"
+            >
+              {savingNotes ? "Saving…" : "Save Notes"}
+            </button>
+          </div>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={4000}
+            placeholder="Notes about this location (visible only in Stock Buddy)"
+            className="flex-1 min-h-[7rem] w-full px-3 py-2 text-sm border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
       </div>
 
       {/* Contact modal */}

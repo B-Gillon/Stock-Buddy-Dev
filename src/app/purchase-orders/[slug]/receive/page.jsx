@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { getTenantIdFromHeaders } from "@/lib/tenants";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import { shippedByLine } from '@/lib/shipments';
+import { getLocationSettings } from "@/lib/locationSettings";
 import ClientReceivePOPage from "../components/ClientReceivePOPage";
 
 export default async function ReceivePOPage({ params }) {
@@ -97,6 +98,8 @@ export default async function ReceivePOPage({ params }) {
     shopify_inventory_item_id: inventoryMap[l.variant_id] ?? null,
   }));
 
+  const locSettings = await getLocationSettings(tenantId, po.ship_to_location_id);
+
   const flatPO = {
     id: po.id,
     po_number: po.po_number,
@@ -119,7 +122,7 @@ export default async function ReceivePOPage({ params }) {
 
   return (
     <AppLayout title={flatPO.po_number} showActionBar={false}>
-      <ClientReceivePOPage po={flatPO} lines={flatLines} slug={slug} />
+      <ClientReceivePOPage po={flatPO} lines={flatLines} slug={slug} putawayMethod={locSettings.putaway_method} pushesToShopify={po.receiving_source === "stock_buddy"} />
     </AppLayout>
   );
 }
