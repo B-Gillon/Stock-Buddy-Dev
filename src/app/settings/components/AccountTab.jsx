@@ -49,14 +49,16 @@ function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
     finally { setBusy(false); }
   }
 
+  // Both logo cards use the same fixed layout, so boxes, text lines and buttons line up whatever the text or image is.
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col">
       <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
-      <p className="text-xs text-gray-500">{help}</p>
-      <LogoDropzone preview={preview} onFile={choose} onRemove={(file || has) ? remove : undefined} />
-      <p className="text-center text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
-      {!preview && <p className="text-center text-xs text-gray-400">{fallbackText}</p>}
-      {msg && <p className={`text-center text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
+      <div className="mt-2 mb-3 text-xs text-gray-500 md:min-h-[4rem]">{help}</div>
+      <LogoDropzone height={180} preview={preview} onFile={choose} onRemove={(file || has) ? remove : undefined} />
+      <p className="mt-2 text-center text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
+      <p className={`mt-1 min-h-[2rem] text-center text-xs ${msg ? (msg.ok ? 'text-green-600' : 'text-red-600') : 'text-gray-400'}`}>
+        {msg ? msg.text : (!preview ? fallbackText : '')}
+      </p>
       <button type="button" className={`${btn} w-full justify-center`} disabled={!file || busy} onClick={upload}>{busy ? 'Working…' : 'Upload Logo'}</button>
     </div>
   );
@@ -128,7 +130,7 @@ export default function AccountTab() {
 
       <div className={card}>
         <h3 className="text-sm font-semibold text-gray-800">Logos</h3>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
           <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} fallbackText="The PDF logo is used, if there is one" onSaved={load}
             help="Shown at the top of the emails Stock Buddy sends your users. If you leave it empty, the logo from Settings → PDF is used." />
           <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} fallbackText="The Stock Buddy logo is used" onSaved={() => { load(); router.refresh(); }}

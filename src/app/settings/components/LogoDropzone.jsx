@@ -2,7 +2,7 @@
 // Drag-and-drop / click-to-browse logo box, shared by Settings -> PDF and Settings -> Account
 import { useRef, useState, useCallback } from 'react';
 
-export default function LogoDropzone({ preview, onFile, onRemove }) {
+export default function LogoDropzone({ preview, onFile, onRemove, height }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
@@ -27,7 +27,7 @@ export default function LogoDropzone({ preview, onFile, onRemove }) {
             ? 'border-gray-200 bg-white'
             : 'border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100 cursor-pointer'
       }`}
-      style={{ minHeight: '140px' }}
+      style={height ? { height: `${height}px` } : { minHeight: '140px' }}
       onClick={() => !preview && inputRef.current?.click()}
     >
       {preview ? (
