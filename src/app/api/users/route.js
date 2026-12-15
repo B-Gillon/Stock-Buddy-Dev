@@ -5,6 +5,7 @@ import { getTenantId } from '@/lib/tenants';
 import { createAuthToken } from '@/lib/auth/tokens';
 import { sendPasswordLinkEmail, appUrl } from '@/lib/auth/inviteEmail';
 import { logError } from '@/lib/logError';
+import { signInPath } from '@/lib/auth/storeHandle';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME = /^[A-Za-z0-9][A-Za-z0-9 ._'-]{1,39}$/;
@@ -15,15 +16,17 @@ export async function GET(request) {
   let tenantId = null;
   try {
     tenantId = await getTenantId(request);
-    const [{ data: users }, { data: suppliers }] = await Promise.all([
+    const [{ data: users }, { data: suppliers }, { data: tenantRow }] = await Promise.all([
       supabase.from('app_users')
         .select('id, email, username, role, supplier_id, status, last_login_at, created_at, supplier:suppliers ( supplier_name )')
         .eq('tenant_id', tenantId).order('created_at', { ascending: false }),
       supabase.from('suppliers').select('id, supplier_name').eq('tenant_id', tenantId).order('supplier_name'),
+      supabase.from('tenants').select('shop_domain').eq('id', tenantId).maybeSingle(),
     ]);
     return NextResponse.json({
       users: (users ?? []).map((u) => ({ ...u, supplier_name: (Array.isArray(u.supplier) ? u.supplier[0] : u.supplier)?.supplier_name ?? null, supplier: undefined })),
       suppliers: suppliers ?? [],
+      signInPath: tenantRow?.shop_domain ? signInPath(tenantRow.shop_domain) : null,
     });
   } catch (err) {
     await logError({ source: 'api/users/GET', error: err, tenantId });
@@ -60,12 +63,13 @@ export async function POST(request) {
       throw error;
     }
 
-    const { data: tenant } = await supabase.from('tenants').select('shop_name').eq('id', tenantId).maybeSingle();
+    const { data: tenant } = await supabase.from('tenants').select('shop_name, shop_domain').eq('id', tenantId).maybeSingle();
     let emailSent = true;
     try {
       const raw = await createAuthToken(user.id, 'set_password');
       await sendPasswordLinkEmail({ to: email, link: appUrl(`/set-password/${raw}`), kind: 'invite',
-        retailerName: tenant?.shop_name, supplierName: supplier?.supplier_name });
+        retailerName: tenant?.shop_name, supplierName: supplier?.supplier_name,
+        signInUrl: tenant?.shop_domain ? appUrl(signInPath(tenant.shop_domain)) : null });
     } catch (err) {
       emailSent = false;
       await logError({ source: 'api/users/POST/email', error: err, tenantId });

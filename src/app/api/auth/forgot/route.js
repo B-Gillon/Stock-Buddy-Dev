@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import { createAuthToken } from '@/lib/auth/tokens';
 import { sendPasswordLinkEmail, appUrl } from '@/lib/auth/inviteEmail';
+import { shopDomainFromHandle } from '@/lib/auth/storeHandle';
 
 export async function POST(request) {
   let body; try { body = await request.json(); } catch { body = {}; }
@@ -11,9 +12,16 @@ export async function POST(request) {
   if (!email || email.length > 200) return done;
 
   try {
-    const { data: users } = await supabase
+    let q = supabase
       .from('app_users').select('id, email, status, supplier_id, tenant:tenants ( shop_name )')
       .eq('email', email);
+    if (body.store) {   // from a store's own page: only that store's account
+      const domain = shopDomainFromHandle(body.store);
+      const { data: t } = domain ? await supabase.from('tenants').select('id').eq('shop_domain', domain).maybeSingle() : { data: null };
+      if (!t) return done;
+      q = q.eq('tenant_id', t.id);
+    }
+    const { data: users } = await q;
     // The same email can have an account in more than one store: each gets its own reset link
     for (const user of users ?? []) {
       if (user.status !== 'active') continue;

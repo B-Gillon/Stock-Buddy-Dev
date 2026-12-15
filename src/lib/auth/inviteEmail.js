@@ -12,7 +12,7 @@ export function appUrl(path) {
  * kind: 'invite' (new user) or 'reset' (forgot password).
  * @returns {Promise<void>} throws if the email can't be sent
  */
-export async function sendPasswordLinkEmail({ to, link, kind, retailerName, supplierName }) {
+export async function sendPasswordLinkEmail({ to, link, kind, retailerName, supplierName, signInUrl = null }) {
   const isInvite = kind === 'invite';
   const who = supplierName
     ? `as a user for ${esc(supplierName)} with ${esc(retailerName || 'your customer')}`
@@ -32,9 +32,10 @@ export async function sendPasswordLinkEmail({ to, link, kind, retailerName, supp
         </a>
       </td></tr></table>
     <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;">This link works once and expires in ${expires}.</p>
-    <p style="margin:0;font-size:12px;color:#6b7280;">Or copy this link: <a href="${link}" style="color:#2563eb;">${link}</a></p>`;
+    <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;">Or copy this link: <a href="${link}" style="color:#2563eb;">${link}</a></p>
+    ${isInvite && signInUrl ? `<p style="margin:0;font-size:12px;color:#6b7280;">After you create your password, sign in any time at <a href="${signInUrl}" style="color:#2563eb;">${signInUrl}</a></p>` : ''}`;
 
-  const text = `${lead.replace(/<[^>]+>/g, '')}\n\n${link}\n\nThis link works once and expires in ${expires}.`;
+  const text = `${lead.replace(/<[^>]+>/g, '')}\n\n${link}\n\nThis link works once and expires in ${expires}.${isInvite && signInUrl ? `\n\nSign in any time at ${signInUrl}` : ''}`;
 
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT), secure: true,

@@ -15,6 +15,7 @@ export default function UsersTab() {
   const { toast, showToast } = useToast();
   const [users, setUsers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
+  const [signInPath, setSignInPath] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ role: 'retailer', supplier_id: '', username: '', email: '' });
   const [editId, setEditId] = useState(null);
@@ -27,7 +28,7 @@ export default function UsersTab() {
       const res = await fetch('/api/users');
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Could not load users');
-      setUsers(json.users); setSuppliers(json.suppliers);
+      setUsers(json.users); setSuppliers(json.suppliers); setSignInPath(json.signInPath ?? null);
     } catch (err) { showToast(err.message, 'error'); }
     finally { setLoading(false); }
   }, [showToast]);
@@ -76,6 +77,17 @@ export default function UsersTab() {
 
   return (
     <div className="space-y-6">
+      {signInPath && (
+        <div className="rounded-lg border border-gray-200 bg-white p-5">
+          <h2 className="text-sm font-semibold text-gray-800">Sign-in link for your users</h2>
+          <p className="mt-1 text-xs text-gray-500">Give this link to your suppliers and team. It signs people in to your store only.</p>
+          <div className="mt-3 flex items-center gap-3">
+            <code className="min-w-0 flex-1 truncate rounded border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800">{`${typeof window !== 'undefined' ? window.location.origin : ''}${signInPath}`}</code>
+            <button type="button" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}${signInPath}`).then(() => showToast('Link copied.'), () => showToast('Could not copy. Select the link and copy it.', 'warning')); }}>Copy</button>
+          </div>
+        </div>
+      )}
       <form onSubmit={add} className="rounded-lg border border-gray-200 bg-white p-5">
         <h2 className="text-sm font-semibold text-gray-800">Add User</h2>
         <p className="mt-1 text-xs text-gray-500">The user receives an email with a link to create their password.</p>
