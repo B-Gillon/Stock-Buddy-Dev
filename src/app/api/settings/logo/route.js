@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { getTenantId } from '@/lib/tenants';
 import { logError } from '@/lib/logError';
-import { getTenantLogo, saveTenantLogo, LOGO_KINDS } from '@/lib/tenantLogo';
+import { getTenantLogo, saveTenantLogo, clearTenantLogo, LOGO_KINDS } from '@/lib/tenantLogo';
 
 const kindOf = (request) => { const k = new URL(request.url).searchParams.get('kind') ?? 'pdf'; return k in LOGO_KINDS ? k : 'pdf'; };
 
@@ -18,6 +18,19 @@ export async function GET(request) {
     return new NextResponse(logo.buffer, { status: 200, headers: { 'Content-Type': logo.contentType, 'Cache-Control': 'no-store' } });
   } catch (err) {
     await logError({ source: 'api/settings/logo/GET', error: err, tenantId });
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  if (forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  let tenantId = null;
+  try {
+    tenantId = await getTenantId(request);
+    await clearTenantLogo(tenantId, kindOf(request));
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    await logError({ source: 'api/settings/logo/DELETE', error: err, tenantId });
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

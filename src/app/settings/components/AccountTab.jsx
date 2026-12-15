@@ -8,7 +8,7 @@ const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:
 const lbl = 'block text-sm font-medium text-gray-700 mb-1';
 const btn = 'inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed';
 
-function LogoUpload({ kind, title, help, has, onSaved }) {
+function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +35,17 @@ function LogoUpload({ kind, title, help, has, onSaved }) {
     finally { setBusy(false); }
   }
 
+  async function remove() {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch(`/api/settings/logo?kind=${kind}`, { method: 'DELETE' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Remove failed');
+      setFile(null); setPreview(null); setMsg({ ok: true, text: 'Logo removed.' }); onSaved?.();
+    } catch (e) { setMsg({ ok: false, text: e.message }); }
+    finally { setBusy(false); }
+  }
+
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
@@ -43,11 +54,17 @@ function LogoUpload({ kind, title, help, has, onSaved }) {
         {preview
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={preview} alt="" className="max-h-20 max-w-full object-contain" />
-          : <span className="text-xs text-gray-400">No logo uploaded</span>}
+          : <span className="text-xs text-gray-400">{fallbackText}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <input type="file" accept="image/png,image/jpeg" onChange={(e) => choose(e.target.files?.[0] ?? null)} className="text-xs text-gray-600" />
-        <button type="button" className={btn} disabled={!file || busy} onClick={upload}>{busy ? 'Uploading…' : 'Upload'}</button>
+        <div className="rounded-md border border-gray-300 bg-white px-3 py-2">
+          <input type="file" accept="image/png,image/jpeg" onChange={(e) => choose(e.target.files?.[0] ?? null)} className="text-xs text-gray-600" />
+        </div>
+        <button type="button" className={btn} disabled={!file || busy} onClick={upload}>{busy ? 'Working…' : 'Upload'}</button>
+        {has && !file && (
+          <button type="button" disabled={busy} onClick={remove}
+            className="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 disabled:opacity-50">Remove</button>
+        )}
       </div>
       <p className="text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
       {msg && <p className={`text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
@@ -122,9 +139,9 @@ export default function AccountTab() {
       <div className={card}>
         <h3 className="text-sm font-semibold text-gray-800">Logos</h3>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} onSaved={load}
+          <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} fallbackText="Using the PDF logo, if any" onSaved={load}
             help="Shown at the top of the emails Stock Buddy sends your users. If you leave it empty, the logo from Settings → PDF is used." />
-          <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} onSaved={() => { load(); router.refresh(); }}
+          <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} fallbackText="Using the Stock Buddy logo" onSaved={() => { load(); router.refresh(); }}
             help="Replaces the SB logo at the top left of every page." />
         </div>
       </div>

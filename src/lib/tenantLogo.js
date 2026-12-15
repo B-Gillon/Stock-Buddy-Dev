@@ -54,6 +54,15 @@ export async function saveTenantLogo(tenantId, buffer, kind = 'pdf') {
   if (error) throw error;
 }
 
+/** Removes the store's own logo of this kind (the value is blanked, not deleted), so the default applies again. */
+export async function clearTenantLogo(tenantId, kind) {
+  const { error } = await supabase.from('settings').upsert(
+    { tenant_id: tenantId, key: keyFor(kind), value: '', updated_at: new Date().toISOString() },
+    { onConflict: 'tenant_id,key' }
+  );
+  if (error) throw error;
+}
+
 /** The logo for emails, sized (at most 300 x 120): the store's email logo, else its PDF logo, else none. */
 export async function getEmailLogo(tenantId) {
   const logo = (await ownLogo(tenantId, 'email')) ?? (await ownLogo(tenantId, 'pdf'));
