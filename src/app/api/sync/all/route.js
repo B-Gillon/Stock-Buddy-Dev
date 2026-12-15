@@ -41,7 +41,7 @@ export async function POST(request) {
     return NextResponse.json({ success: true, skipped: true, message: "A sync is already running." });
   }
   try {
-  const { mode, since } = await planSync(tenantId, requested);
+  const { mode, since, legacyFullAt } = await planSync(tenantId, requested);
 
   let productsChanged = null;
   try { ({ changed: productsChanged } = await syncProducts(credentials, tenantId, { since }));        results.products        = "ok"; }
@@ -74,7 +74,7 @@ export async function POST(request) {
 
   if (errors.length > 0) return NextResponse.json({ success: false, mode, results, errors, timings, last_synced_at }, { status: 207 });
   // Only a clean run moves the "changes since" mark forward; after a failure the next sync repeats the same window
-  await recordSuccess(tenantId, { mode, startedAt: new Date(startedAt) });
+  await recordSuccess(tenantId, { mode, startedAt: new Date(startedAt), legacyFullAt });
   return NextResponse.json({ success: true, mode, results, timings, last_synced_at });
   } finally {
     await releaseRun(tenantId);

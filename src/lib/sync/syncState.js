@@ -16,14 +16,21 @@ async function read(tenantId, type) {
 const write = (tenantId, type, when) =>
   supabase.from("sync_status").upsert({ sync_type: type, last_synced_at: when.toISOString(), tenant_id: tenantId }, { onConflict: "sync_type,tenant_id" });
 
-/** requested: "full" | "incremental" | "auto". Returns { mode, since } (since is an ISO time, or null for a full sync). */
+/** requested: "full" | "incremental" | "auto". Returns { mode, since, legacyFullAt } (since is an ISO time, or null for a full sync). */
 export async function planSync(tenantId, requested = "auto") {
   if (requested === "full") return { mode: "full", since: null };
-  const [mark, full] = await Promise.all([read(tenantId, "sync_watermark"), read(tenantId, "full_sync")]);
+  let [mark, full] = await Promise.all([read(tenantId, "sync_watermark"), read(tenantId, "full_sync")]);
+  // Stores synced before incremental syncing existed: every earlier sync was a full one, so the last
+  // "all" sync time stands in for both marks and the first run only brings in what changed since then.
+  let legacyFullAt = null;
+  if (!mark) {
+    const legacy = await read(tenantId, "all");
+    if (legacy) { mark = legacy; if (!full) { full = legacy; legacyFullAt = legacy; } }
+  }
   const due = !mark || !full || Date.now() - full.getTime() > FULL_EVERY_MS;
   if (requested === "auto" && due) return { mode: "full", since: null };
   if (!mark) return { mode: "full", since: null };
-  return { mode: "incremental", since: new Date(mark.getTime() - OVERLAP_MS).toISOString() };
+  return { mode: "incremental", since: new Date(mark.getTime() - OVERLAP_MS).toISOString(), legacyFullAt };
 }
 
 /** Claims the "running" flag. Returns false when another sync is already running. */
@@ -36,9 +43,10 @@ export async function claimRun(tenantId) {
 // Marks the run finished (a time long past reads as "not running"; nothing is removed)
 export const releaseRun = (tenantId) => write(tenantId, "sync_running", new Date(0));
 
-export async function recordSuccess(tenantId, { mode, startedAt }) {
+export async function recordSuccess(tenantId, { mode, startedAt, legacyFullAt = null }) {
   await write(tenantId, "sync_watermark", startedAt);
   if (mode === "full") await write(tenantId, "full_sync", new Date());
+  else if (legacyFullAt) await write(tenantId, "full_sync", legacyFullAt);
 }
 
 /** Shopify search filter for "changed since" (null = no filter). */
