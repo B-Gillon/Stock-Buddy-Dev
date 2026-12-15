@@ -387,7 +387,7 @@ const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'User
 
 export default function SettingsClient({ suppliers, locations, poNextNumber, poNumberLocked, showScheduler = false }) {
   const [activeTab, setActiveTab] = useState('PDF');
-  const tabs = TABS.filter((t) => t !== 'Scheduler' || showScheduler);
+  const tabs = TABS;
 
   return (
     <AppLayout title="Settings" showActionBar={false} bareLayout={true}>
@@ -422,7 +422,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber, poN
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
             {activeTab === 'Shipping' && <ShipmentSettingsTab />}
             {activeTab === 'Emails' && <EmailAlertsTab firstEmail={{ title: 'New PO Order', content: <EmailTab /> }} />}
-            {activeTab === 'Scheduler' && <SchedulerTab />}
+            {activeTab === 'Scheduler' && <SchedulerTab showJobs={showScheduler} />}
             {activeTab === 'Users'           && <UsersTab />}
           </div>
         )}

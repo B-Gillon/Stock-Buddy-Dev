@@ -6,7 +6,6 @@
 import { supabase } from "@/lib/supabaseClient";
 
 export const OVERLAP_MS    = 5 * 60 * 1000;            // look back a little past the last start: nothing slips through
-export const FULL_EVERY_MS = 7 * 24 * 60 * 60 * 1000;  // a full sync at least weekly
 const STALE_RUN_MS         = 10 * 60 * 1000;           // a run older than this is treated as dead
 
 async function read(tenantId, type) {
@@ -27,11 +26,17 @@ export async function planSync(tenantId, requested = "auto") {
     const legacy = await read(tenantId, "all");
     if (legacy) { mark = legacy; if (!full) { full = legacy; legacyFullAt = legacy; } }
   }
-  const due = !mark || !full || Date.now() - full.getTime() > FULL_EVERY_MS;
-  if (requested === "auto" && due) return { mode: "full", since: null };
+  // How often a full sync runs is the store's own schedule (Settings -> Scheduler); only a store never synced starts with one
   if (!mark) return { mode: "full", since: null };
   return { mode: "incremental", since: new Date(mark.getTime() - OVERLAP_MS).toISOString(), legacyFullAt };
 }
+
+/** When the last full sync finished (stores synced before incremental syncing count their last sync as full). */
+export async function lastFullSync(tenantId) {
+  return (await read(tenantId, "full_sync")) ?? (await read(tenantId, "all"));
+}
+/** When the last sync of any kind finished. */
+export const lastAnySync = (tenantId) => read(tenantId, "all");
 
 /** Claims the "running" flag. Returns false when another sync is already running. */
 export async function claimRun(tenantId) {

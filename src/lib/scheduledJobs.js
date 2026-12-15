@@ -8,6 +8,7 @@ import { logError } from '@/lib/logError';
 import { pickupAllShipFiles } from '@/lib/shipFilePickup';
 import { refreshAllSftpStatus } from '@/lib/sftp';
 import { sendDueReminders } from '@/lib/acknowledgements';
+import { runScheduledSyncs } from '@/lib/sync/scheduledSyncs';
 
 export const JOBS = {
   ship_file_pickup: {
@@ -24,6 +25,11 @@ export const JOBS = {
     label: 'Acknowledgement reminders',
     description: 'Emails suppliers a reminder when a PO has not been acknowledged within their set number of business days.',
     run: sendDueReminders,
+  },
+  store_sync: {
+    label: 'Store syncs',
+    description: 'Runs each store\'s scheduled syncs with Shopify (the full and incremental schedules each store sets in its own Settings → Scheduler → Sync).',
+    run: runScheduledSyncs,
   },
 };
 

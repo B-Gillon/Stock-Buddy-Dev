@@ -4,7 +4,7 @@ import { runJob } from '@/lib/scheduledJobs';
 import { getTenantId } from '@/lib/tenants';
 import { isPlatformAdmin } from '@/lib/platformAdmin';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(request) {
   if (request.headers.get('x-auth-role') === 'supplier') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

@@ -2,13 +2,14 @@
 // Settings -> Scheduler: when each background job runs, turn a job on or off, and run one now.
 // The schedule itself is kept by the database (pg_cron), which calls the app when a job is due.
 import { useState, useEffect, useCallback } from 'react';
+import SyncSettingsCard from './SyncSettingsCard';
 
 const PRESETS = [5, 10, 15, 30, 60, 120, 240, 360, 720, 1440];
 const every = (m) => (m < 60 ? `${m} minutes` : m === 60 ? 'hour' : m % 60 === 0 ? `${m / 60} hours` : `${m} minutes`);
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—');
 const btn = 'inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-export default function SchedulerTab() {
+export default function SchedulerTab({ showJobs = false }) {
   const [data, setData] = useState(null);
   const [edits, setEdits] = useState({});     // key -> { enabled, interval_minutes }
   const [saving, setSaving] = useState(false);
@@ -21,7 +22,19 @@ export default function SchedulerTab() {
     if (res.ok && d) { setData(d); return d; }
     return null;
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (showJobs) load(); }, [load, showJobs]);
+
+  if (!showJobs) {
+    return (
+      <div className="space-y-5 max-w-4xl">
+        <div>
+          <h2 className="text-base font-semibold text-gray-900">Scheduler</h2>
+          <p className="mt-1 text-sm text-gray-500">When Stock Buddy syncs with Shopify. Times are shown in your local time zone.</p>
+        </div>
+        <SyncSettingsCard />
+      </div>
+    );
+  }
 
   if (!data) return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
 
@@ -57,8 +70,12 @@ export default function SchedulerTab() {
     <div className="space-y-5 max-w-4xl">
       <div>
         <h2 className="text-base font-semibold text-gray-900">Scheduler</h2>
-        <p className="mt-1 text-sm text-gray-500">The background jobs, how often each runs, and a way to run one right now. Times are shown in your local time zone.</p>
+        <p className="mt-1 text-sm text-gray-500">When Stock Buddy syncs with Shopify, plus the background jobs, how often each runs, and a way to run one right now. Times are shown in your local time zone.</p>
       </div>
+
+      <SyncSettingsCard />
+
+      <h3 className="pt-2 text-sm font-semibold text-gray-900">Background jobs (all stores)</h3>
 
       {st && !st.tick_scheduled && <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">The database scheduler is not running, so nothing runs on its own. “Run now” still works.</p>}
       {st?.tick_scheduled && <p className="text-xs text-gray-400">Scheduler is on. Last check by the database: {when(st.last_tick_at)} (it checks every minute).</p>}
