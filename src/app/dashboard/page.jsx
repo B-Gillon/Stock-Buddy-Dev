@@ -176,6 +176,12 @@ export default async function DashboardPage() {
   }
   const lowStockWithPipeline = lowStock.map((v) => ({ ...v, ...(pipeline[v.variant_id] ?? { onOrder: 0, inTransit: 0, received: 0 }) }));
 
+  // ── Card 5: Errors (the same list as the Errors page) ──────────────────────
+  const [{ count: errorCount }, { data: recentErrors }] = await Promise.all([
+    supabase.from("error_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
+    supabase.from("error_log").select("id, source, message, created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(3),
+  ]);
+
   return (
     <ClientDashboard
       lowStock={lowStockWithPipeline}
@@ -183,6 +189,8 @@ export default async function DashboardPage() {
       poReport={report}
       totalIncoming={totalIncoming}
       topIncoming={topIncoming}
+      errorCount={errorCount ?? 0}
+      recentErrors={recentErrors ?? []}
     />
   );
 }

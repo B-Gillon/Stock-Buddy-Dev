@@ -309,6 +309,52 @@ function IncomingInventoryCard({ totalIncoming, topIncoming, onClick }) {
   );
 }
 
+// ── Card 5 — Errors ────────────────────────────────────────────────────────
+
+function ErrorsCard({ errorCount, recentErrors, onClick }) {
+  const pill = (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+      errorCount > 0
+        ? "bg-red-100 text-red-700 border-red-200"
+        : "bg-gray-100 text-gray-500 border-gray-200"
+    }`}>
+      {errorCount.toLocaleString()} {errorCount === 1 ? "Error" : "Errors"}
+    </span>
+  );
+
+  return (
+    <DashCard title="Errors" onClick={onClick} headerRight={pill}>
+      {errorCount === 0 ? (
+        <p className="text-sm text-gray-400">No errors.</p>
+      ) : (
+        <>
+          <table className="w-full text-sm border-collapse dashboard-table">
+            <thead>
+              <tr className="border-b border-gray-100 text-xs text-gray-400">
+                <th className="text-left py-1 font-medium">When</th>
+                <th className="text-left py-1 font-medium">Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentErrors.map((e) => (
+                <tr key={e.id} className="border-b border-gray-50 last:border-0" style={{height:"22px"}}>
+                  <td className="py-1 pr-3 text-xs text-gray-600 whitespace-nowrap">
+                    {new Date(e.created_at).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  </td>
+                  <td className="py-1 text-xs text-gray-800 truncate max-w-[320px]">{e.message || e.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {errorCount > recentErrors.length && (
+            <p className="text-xs text-gray-400">+{errorCount - recentErrors.length} more</p>
+          )}
+        </>
+      )}
+    </DashCard>
+  );
+}
+
 // ── Main ───────────────────────────────────────────────────────────────────
 
 export default function ClientDashboard({
@@ -317,6 +363,8 @@ export default function ClientDashboard({
   poReport,
   totalIncoming,
   topIncoming,
+  errorCount = 0,
+  recentErrors = [],
 }) {
   const router = useRouter();
   return (
@@ -340,6 +388,11 @@ export default function ClientDashboard({
           totalIncoming={totalIncoming}
           topIncoming={topIncoming}
           onClick={() => router.push("/purchase-orders")}
+        />
+        <ErrorsCard
+          errorCount={errorCount}
+          recentErrors={recentErrors}
+          onClick={() => router.push("/errors")}
         />
       </div>
     </AppLayout>
