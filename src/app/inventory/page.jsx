@@ -53,7 +53,8 @@ export default async function InventoryPage({ searchParams }) {
   if (tags.length)       tags.forEach((t) => { query = query.contains("tags", [t]); });
 
   if (availability === "in_stock")     query = query.gt("available_total", 0);
-  if (availability === "out_of_stock") query = query.eq("available_total", 0);
+  // Items Shopify does not track can never be out of stock
+  if (availability === "out_of_stock") query = query.eq("available_total", 0).not("tracked", "is", false);
   if (availability === "low_stock")    query = query.gt("available_total", 0).lte("available_total", 4);
   if (incoming === "has_incoming")     query = query.gt("incoming_total", 0);
   if (incoming === "no_incoming")      query = query.eq("incoming_total", 0);
@@ -154,6 +155,7 @@ export default async function InventoryPage({ searchParams }) {
     collection:       row.collection       ?? null,
     tags:             row.tags             ?? [],
     inventory_policy: row.inventory_policy ?? null,
+    tracked:          row.tracked !== false,  // false = Shopify does not track this item's inventory
     available_total:  row.available_total  ?? 0,
     incoming_total:   row.incoming_total   ?? 0,
     on_order_total:   row.on_order_total   ?? 0,

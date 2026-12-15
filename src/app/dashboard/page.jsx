@@ -33,7 +33,7 @@ export default async function DashboardPage() {
 
   const { data: inventoryItems } = await supabase
     .from("inventory_items")
-    .select("id, variant_id, sku")
+    .select("id, variant_id, sku, tracked")
     .eq("tenant_id", tenantId)
     .limit(2000);
 
@@ -58,12 +58,15 @@ export default async function DashboardPage() {
   }
 
   const itemMap = {};
+  const untrackedItems = new Set(); // Shopify does not count their inventory, so they are never "low stock"
   for (const item of inventoryItems ?? []) {
     itemMap[item.id] = item.variant_id;
+    if (item.tracked === false) untrackedItems.add(item.id);
   }
 
   const variantAvail = {};
   for (const [itemId, qty] of Object.entries(availByItem)) {
+    if (untrackedItems.has(itemId)) continue;
     const variantId = itemMap[itemId];
     if (variantId) {
       variantAvail[variantId] = (variantAvail[variantId] ?? 0) + qty;

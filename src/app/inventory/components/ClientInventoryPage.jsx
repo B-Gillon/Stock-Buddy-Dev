@@ -286,7 +286,9 @@ export default function ClientInventoryPage({
       case "barcode":         return <span className="text-gray-600">{row.barcode}</span>;
       case "status":          return <StatusPill status={row.status} />;
       case "location":        return <span className="text-gray-400 text-xs">—</span>;
-      case "available_total": return <span className="tabular-nums text-gray-700">{displayAvailable.toLocaleString()}</span>;
+      case "available_total": return row.tracked === false
+        ? <span className="text-xs text-gray-400" title="Shopify does not track inventory for this item">Not tracked</span>
+        : <span className="tabular-nums text-gray-700">{displayAvailable.toLocaleString()}</span>;
       case "on_order_total":   return <span className="tabular-nums text-gray-700">{(row.on_order_total ?? 0).toLocaleString()}</span>;
       case "in_transit_total": return <span className="tabular-nums text-gray-700">{(row.in_transit_total ?? 0).toLocaleString()}</span>;
       case "received_total":   return <span className="tabular-nums text-gray-700">{(row.received_total ?? 0).toLocaleString()}</span>;
@@ -295,10 +297,12 @@ export default function ClientInventoryPage({
     }
   }
 
-  function renderLocationCell(col, loc) {
+  function renderLocationCell(col, loc, tracked = true) {
     switch (col.key) {
       case "location":        return <span className="text-xs text-gray-600 font-medium">{loc.location_name}</span>;
-      case "available_total": return <span className="tabular-nums text-xs text-gray-600">{loc.available.toLocaleString()}</span>;
+      case "available_total": return tracked === false
+        ? <span className="text-xs text-gray-400">Not tracked</span>
+        : <span className="tabular-nums text-xs text-gray-600">{loc.available.toLocaleString()}</span>;
       case "on_order_total":   return <span className="tabular-nums text-xs text-gray-600">{(loc.on_order ?? 0).toLocaleString()}</span>;
       case "in_transit_total": return <span className="tabular-nums text-xs text-gray-600">{(loc.in_transit ?? 0).toLocaleString()}</span>;
       case "received_total":   return <span className="tabular-nums text-xs text-gray-600">{(loc.received ?? 0).toLocaleString()}</span>;
@@ -377,7 +381,7 @@ export default function ClientInventoryPage({
                     <tr key={`${row.id}-${loc.location_id}`} className="bg-gray-50 border-b border-gray-100">
                       <td className="px-2 py-2" />
                       {visibleColumns.map((col) => (
-                        <td key={col.key} className="px-2 py-2">{renderLocationCell(col, loc)}</td>
+                        <td key={col.key} className="px-2 py-2">{renderLocationCell(col, loc, row.tracked)}</td>
                       ))}
                     </tr>
                   ))}
