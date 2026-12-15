@@ -5,6 +5,7 @@ import { useToast } from "@/shared/components/ui/Toast";
 import Button from "@/shared/components/ui/Button";
 import SftpShipmentsCard from "./SftpShipmentsCard";
 import ShipmentMapCard from "./ShipmentMapCard";
+import SupplierShipMethodsCard from "./SupplierShipMethodsCard";
 
 export default function ShippingTab({ supplierId }) {
   const { showToast } = useToast();
@@ -68,6 +69,7 @@ export default function ShippingTab({ supplierId }) {
         {controls}
         <SftpShipmentsCard supplierId={supplierId} />
       </div>
+      <SupplierShipMethodsCard supplierId={supplierId} />
       <ShipmentMapCard supplierId={supplierId} />
     </div>
   );

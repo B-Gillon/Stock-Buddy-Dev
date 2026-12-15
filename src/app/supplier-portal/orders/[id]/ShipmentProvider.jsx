@@ -90,7 +90,7 @@ export function CartonFields({ cfg, f, set, autoSscc, enforce }) {
   );
 }
 
-function ShipmentDetails({ cfg, s, set }) {
+function ShipmentDetails({ cfg, s, set, methods = [] }) {
   const v = (id) => cfg[id].visible; const r = (id) => cfg[id].required;
   const text = (key) => <input className={input} value={s[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} />;
   const date = (key) => <input className={`${input} w-[7.5rem] px-1`} type="date" max={key === 'ship_date' ? today() : undefined} value={s[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} />;
@@ -98,7 +98,16 @@ function ShipmentDetails({ cfg, s, set }) {
     <div className="flex items-stretch gap-4">
       <div className="grid flex-1 content-start gap-x-3 gap-y-3 sm:grid-cols-4">
         <Field label="Ship Date" required>{date('ship_date')}</Field>
-        {v('ship_method') && <Field label="Ship Method" required={r('ship_method')}>{text('ship_method')}</Field>}
+        {v('ship_method') && (
+          <Field label="Ship Method" required={r('ship_method')}>
+            {methods.length ? (
+              <select className={input} value={s.ship_method ?? ''} onChange={(e) => set({ ship_method: e.target.value })}>
+                <option value="">Select…</option>
+                {methods.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+              </select>
+            ) : text('ship_method')}
+          </Field>
+        )}
         {v('tracking_number') && <Field label="PRO/Tracking Number" required={r('tracking_number')}>{text('tracking_number')}</Field>}
         {v('bol_number') && <Field label="BOL Number" required={r('bol_number')}>{text('bol_number')}</Field>}
         {v('est_delivery_date') && <Field label="Estimated Delivery Date" required={r('est_delivery_date')}>{date('est_delivery_date')}</Field>}
@@ -190,7 +199,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
   const [saved, setSaved] = useState([]);          // cartons already saved, in order
   const [cur, setCur] = useState(blankCarton());   // the carton being filled in
   const [editIdx, setEditIdx] = useState(null);    // a saved carton open for editing
-  const [ship, setShip] = useState({ ship_date: today(), weight_unit: 'lb' });
+  const [ship, setShip] = useState({ ship_date: today(), weight_unit: 'lb', ship_method: config.shipMethods?.find((m) => m.isDefault)?.name ?? '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cols, setCols] = useState(lineColumns);
@@ -350,7 +359,7 @@ export function LinesTable({ poId, lines, currency, exportLinks, config, lineCol
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
           <h2 className="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-800">Shipment Details</h2>
           <div className="p-4">
-            <ShipmentDetails cfg={config.shipment} s={{ ...ship, _cartons: cartonCount }} set={(p) => setShip((s) => ({ ...s, ...p }))} />
+            <ShipmentDetails methods={config.shipMethods ?? []} cfg={config.shipment} s={{ ...ship, _cartons: cartonCount }} set={(p) => setShip((s) => ({ ...s, ...p }))} />
           </div>
         </div>
       )}

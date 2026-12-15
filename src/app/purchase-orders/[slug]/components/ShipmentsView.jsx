@@ -5,6 +5,7 @@ import Card from "@/shared/components/ui/Card";
 import { loadShipmentConfig } from "@/lib/shipmentSettings";
 import { normalizeLineColumns } from "@/lib/supplierColumns";
 import RetailerShipmentCreator from "./RetailerShipmentCreator";
+import { trackingLink } from "@/lib/shipMethods";
 
 const fmtDate = (v) => {
   if (!v) return "—";
@@ -25,6 +26,8 @@ function Item({ label, children }) {
 
 export default async function ShipmentsView({ poId, lines, status, currency, tenantId, supplierId }) {
   const { data: shipments } = await supabase.from("shipments").select("*").eq("po_id", poId).order("created_at", { ascending: true });
+  const { data: methodRows } = await supabase.from("ship_methods").select("name, tracking_url").eq("tenant_id", tenantId);
+  const trackingUrls = new Map((methodRows ?? []).map((m) => [m.name, m.tracking_url]));
   const ids = (shipments ?? []).map((s) => s.id);
   const [{ data: cartons }, { data: items }] = ids.length
     ? await Promise.all([
@@ -89,7 +92,10 @@ export default async function ShipmentsView({ poId, lines, status, currency, ten
               <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                 <Item label="Ship Date">{fmtDate(s.ship_date)}</Item>
                 <Item label="Ship Method">{dash(s.ship_method || [s.carrier, s.service].filter(Boolean).join(" - "))}</Item>
-                <Item label="PRO/Tracking Number">{dash(s.tracking_number)}</Item>
+                <Item label="PRO/Tracking Number">{(() => {
+                  const href = s.tracking_number ? trackingLink(trackingUrls.get(s.ship_method), s.tracking_number) : null;
+                  return href ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{s.tracking_number}</a> : dash(s.tracking_number);
+                })()}</Item>
                 <Item label="BOL Number">{dash(s.bol_number)}</Item>
                 <Item label="Estimated Delivery Date">{fmtDate(s.est_delivery_date)}</Item>
                 <Item label="Supplier Shipment Reference">{dash(s.supplier_reference)}</Item>

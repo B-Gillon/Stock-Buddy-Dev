@@ -29,6 +29,10 @@ export async function createShipment({ tenantId, supplierId, userName, poId, shi
   const sh = { ...(shipment ?? {}), today: resolveToday(clientDate) };
   const cartonsIn = Array.isArray(cartons) ? cartons : [];
   const errors = validateShipment(config, sh, cartonsIn);
+  // With ship methods set up for this supplier, the ship method must be one of them
+  if (config.shipment.ship_method.visible && config.shipMethods?.length && clean(sh.ship_method) && !config.shipMethods.some((m) => m.name === clean(sh.ship_method))) {
+    errors.unshift('Choose one of the ship methods in the list.');
+  }
   if (errors.length) return { ok: false, error: errors[0] + (errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''), status: 400 };
 
   // A lot number can only ever be used once

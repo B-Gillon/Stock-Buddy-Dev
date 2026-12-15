@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Toast, useToast } from '@/shared/components/ui/Toast';
 import { CARTON_FIELDS, SHIPMENT_FIELDS, normalizeConfig } from '@/lib/shipmentFields';
+import ShipMethodsCard from './ShipMethodsCard';
 
 function Section({ title, defs, cfg, onChange }) {
   return (
@@ -78,6 +79,7 @@ export default function ShipmentSettingsTab() {
       <button onClick={save} disabled={saving} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
         {saving ? 'Saving…' : 'Save'}
       </button>
+      <ShipMethodsCard />
     </div>
   );
 }

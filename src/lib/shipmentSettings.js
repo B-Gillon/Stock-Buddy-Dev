@@ -1,6 +1,7 @@
 // /src/lib/shipmentSettings.js — the retailer's shipment field settings (server only)
 import { supabase } from '@/lib/supabaseClient';
 import { normalizeConfig, applySupplierOverrides } from '@/lib/shipmentFields';
+import { loadSupplierShipMethods } from '@/lib/shipMethods';
 
 // With a supplierId, that supplier's visibility overrides (Suppliers -> Shipping tab) are applied.
 export async function loadShipmentConfig(tenantId, supplierId = null) {
@@ -8,7 +9,10 @@ export async function loadShipmentConfig(tenantId, supplierId = null) {
   const config = normalizeConfig(data?.config);
   if (!supplierId) return config;
   const { data: sup } = await supabase.from('suppliers').select('shipping_field_overrides, enforce_valid_sscc').eq('id', supplierId).eq('tenant_id', tenantId).maybeSingle();
-  return applySupplierOverrides(config, sup?.shipping_field_overrides, sup?.enforce_valid_sscc);
+  const out = applySupplierOverrides(config, sup?.shipping_field_overrides, sup?.enforce_valid_sscc);
+  // The ship methods this supplier can choose from ([{ name, isDefault }]; empty = free text)
+  out.shipMethods = await loadSupplierShipMethods(tenantId, supplierId);
+  return out;
 }
 
 export async function saveShipmentConfig(tenantId, raw) {
