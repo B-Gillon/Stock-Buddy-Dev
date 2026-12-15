@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { getTenantId } from '@/lib/tenants';
 import { logError } from '@/lib/logError';
-import { getTenantLogo, saveTenantLogo, clearTenantLogo, LOGO_KINDS } from '@/lib/tenantLogo';
+import { getTenantLogo, saveTenantLogo, clearTenantLogo, hasTenantLogo, LOGO_KINDS } from '@/lib/tenantLogo';
 
 const kindOf = (request) => { const k = new URL(request.url).searchParams.get('kind') ?? 'pdf'; return k in LOGO_KINDS ? k : 'pdf'; };
 
@@ -15,7 +15,8 @@ export async function GET(request) {
     tenantId = await getTenantId(request);
     const logo = await getTenantLogo(tenantId, { kind: kindOf(request), fallback: true });
     if (!logo) return NextResponse.json({ error: 'No logo' }, { status: 404 });
-    return new NextResponse(logo.buffer, { status: 200, headers: { 'Content-Type': logo.contentType, 'Cache-Control': 'no-store' } });
+    const own = await hasTenantLogo(tenantId, kindOf(request));   // false when this is the Stock Buddy default
+    return new NextResponse(logo.buffer, { status: 200, headers: { 'Content-Type': logo.contentType, 'Cache-Control': 'no-store', 'X-Logo-Own': own ? '1' : '0' } });
   } catch (err) {
     await logError({ source: 'api/settings/logo/GET', error: err, tenantId });
     return NextResponse.json({ error: err.message }, { status: 500 });

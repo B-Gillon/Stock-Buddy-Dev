@@ -2,6 +2,7 @@
 // Settings -> Account: the store's name, its logos for emails and the page header, and the colors of the page header.
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import LogoDropzone from './LogoDropzone';
 
 const card = 'rounded-lg border border-gray-200 bg-white p-5 space-y-4';
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
@@ -21,7 +22,7 @@ function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
   }, [kind, has]);
   useEffect(() => { loadCurrent(); }, [loadCurrent]);
 
-  function choose(f) { setFile(f); setMsg(null); if (f) setPreview(URL.createObjectURL(f)); }
+  function choose(f) { setFile(f); setMsg(null); setPreview(URL.createObjectURL(f)); }
 
   async function upload() {
     setBusy(true); setMsg(null);
@@ -36,12 +37,14 @@ function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
   }
 
   async function remove() {
-    setBusy(true); setMsg(null);
+    setMsg(null);
+    if (file) { setFile(null); await loadCurrent(); return; }   // just discard the chosen file
+    setBusy(true);
     try {
       const res = await fetch(`/api/settings/logo?kind=${kind}`, { method: 'DELETE' });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'Remove failed');
-      setFile(null); setPreview(null); setMsg({ ok: true, text: 'Logo removed.' }); onSaved?.();
+      setPreview(null); setMsg({ ok: true, text: `Logo removed. ${fallbackText}.` }); onSaved?.();
     } catch (e) { setMsg({ ok: false, text: e.message }); }
     finally { setBusy(false); }
   }
@@ -50,24 +53,11 @@ function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
       <p className="text-xs text-gray-500">{help}</p>
-      <div className="flex h-24 w-full max-w-xs items-center justify-center rounded-md border border-dashed border-gray-300 bg-gray-50 p-2">
-        {preview
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={preview} alt="" className="max-h-20 max-w-full object-contain" />
-          : <span className="text-xs text-gray-400">{fallbackText}</span>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="rounded-md border border-gray-300 bg-white px-3 py-2">
-          <input type="file" accept="image/png,image/jpeg" onChange={(e) => choose(e.target.files?.[0] ?? null)} className="text-xs text-gray-600" />
-        </div>
-        <button type="button" className={btn} disabled={!file || busy} onClick={upload}>{busy ? 'Working…' : 'Upload'}</button>
-        {has && !file && (
-          <button type="button" disabled={busy} onClick={remove}
-            className="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 disabled:opacity-50">Remove</button>
-        )}
-      </div>
-      <p className="text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
-      {msg && <p className={`text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
+      <LogoDropzone preview={preview} onFile={choose} onRemove={(file || has) ? remove : undefined} />
+      <p className="text-center text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
+      {!preview && <p className="text-center text-xs text-gray-400">{fallbackText}</p>}
+      {msg && <p className={`text-center text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
+      <button type="button" className={`${btn} w-full justify-center`} disabled={!file || busy} onClick={upload}>{busy ? 'Working…' : 'Upload Logo'}</button>
     </div>
   );
 }
@@ -139,9 +129,9 @@ export default function AccountTab() {
       <div className={card}>
         <h3 className="text-sm font-semibold text-gray-800">Logos</h3>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} fallbackText="Using the PDF logo, if any" onSaved={load}
+          <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} fallbackText="The PDF logo is used, if there is one" onSaved={load}
             help="Shown at the top of the emails Stock Buddy sends your users. If you leave it empty, the logo from Settings → PDF is used." />
-          <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} fallbackText="Using the Stock Buddy logo" onSaved={() => { load(); router.refresh(); }}
+          <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} fallbackText="The Stock Buddy logo is used" onSaved={() => { load(); router.refresh(); }}
             help="Replaces the SB logo at the top left of every page." />
         </div>
       </div>
