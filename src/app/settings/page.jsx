@@ -31,12 +31,14 @@ export default async function SettingsPage() {
 
   const settings     = Object.fromEntries((settingsRows ?? []).map((r) => [r.key, r.value]));
   const poNextNumber = settings.po_next_number ?? null;
+  const { count: poCount } = await supabase.from('purchase_orders').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId);
 
   return (
     <SettingsClient
       suppliers={suppliers || []}
       locations={locations || []}
       poNextNumber={poNextNumber}
+      poNumberLocked={(poCount ?? 0) > 0}
     />
   );
 }

@@ -21,20 +21,17 @@ export async function POST(request) {
 
     const { data: settingsRows } = await supabase.from('settings').select('key, value').in('key', ['po_next_number', 'po_format']);
     const settings = Object.fromEntries((settingsRows ?? []).map((r) => [r.key, r.value]));
-    const poNextNumber = settings.po_next_number ? parseInt(settings.po_next_number, 10) : null;
-
-    if (!poNextNumber) {
-      return NextResponse.json(
-        { error: 'PO numbering has not been configured. Please set the Next PO Number in Settings before creating a PO.' },
-        { status: 400 }
-      );
-    }
+    // No starting number saved yet: use the default, 00001. The number keeps its width (00001 -> 00002).
+    const nextStr = /^\d+$/.test(String(settings.po_next_number ?? '')) && parseInt(settings.po_next_number, 10) > 0
+      ? String(settings.po_next_number) : '00001';
+    const poNextNumber = parseInt(nextStr, 10);
+    const numWidth = Math.max(4, nextStr.length);
 
     const poFormat = settings.po_format || 'PO-{DATE}-{NUM}';
     const datePart = new Date(header.po_date).toISOString().slice(0, 10).replace(/-/g, '');
     const po_number = poFormat
       .replace('{DATE}', datePart)
-      .replace('{NUM}', String(poNextNumber).padStart(4, '0'));
+      .replace('{NUM}', String(poNextNumber).padStart(numWidth, '0'));
 
     const { data: po, error: poError } = await supabase
       .from('purchase_orders')
@@ -79,7 +76,7 @@ export async function POST(request) {
     await logPOActivity({ poId: po.id, tenantId, action: 'created', request });
 
     await supabase.from('settings').upsert(
-      { tenant_id: tenantId, key: 'po_next_number', value: String(poNextNumber + 1), updated_at: new Date().toISOString() },
+      { tenant_id: tenantId, key: 'po_next_number', value: String(poNextNumber + 1).padStart(numWidth, '0'), updated_at: new Date().toISOString() },
       { onConflict: 'key' }
     );
 

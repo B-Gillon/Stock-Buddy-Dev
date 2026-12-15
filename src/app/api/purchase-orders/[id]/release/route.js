@@ -71,7 +71,7 @@ export async function POST(request, { params }) {
 
     // The supplier delivery (PDF, email, SFTP) takes ~10 seconds, so it runs after the response:
     // the PO is already released and its incoming quantities are saved. A failure is written to the
-    // PO's History and sent as an email alert (Settings -> Email Alerts).
+    // PO's History and sent as an email alert (Settings -> Emails).
     const supplierName = (Array.isArray(po.supplier) ? po.supplier[0] : po.supplier)?.supplier_name ?? "the supplier";
     after(async () => {
       try {

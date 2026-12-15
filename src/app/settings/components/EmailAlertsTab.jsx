@@ -1,7 +1,6 @@
 'use client';
-// Settings -> Email Alerts: pick an alert on the left, edit what it says on the right. Tags are pulled into
-// the email when it is sent. CC / BCC added here go on every supplier's copy of the alert automatically.
-// Which suppliers use an alert, and who gets it, is set on each supplier (Suppliers -> Email Alerts tab).
+// Settings -> Emails: pick an email on the left; on the right edit what it says, whether it is sent and who gets it
+// (To / CC / BCC). Tags are pulled into the email when it is sent.
 import { useState, useEffect, useRef } from 'react';
 
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
@@ -43,7 +42,7 @@ export default function EmailAlertsTab({ firstEmail = null }) {
   async function save() {
     setSaving(true); setStatus(null);
     try {
-      const templates = Object.fromEntries(alerts.map((a) => [a.type, { subject: a.subject, body: a.body, cc: a.cc, bcc: a.bcc }]));
+      const templates = Object.fromEntries(alerts.map((a) => [a.type, { subject: a.subject, body: a.body, enabled: a.enabled, to: a.to, cc: a.cc, bcc: a.bcc }]));
       const res = await fetch('/api/settings/alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ templates }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'Save failed');
@@ -60,7 +59,7 @@ export default function EmailAlertsTab({ firstEmail = null }) {
       <div>
         <h2 className="text-base font-semibold text-gray-900">Emails</h2>
         <p className="mt-1 text-sm text-gray-500">
-          What each email says. To turn an alert on for a supplier and choose who receives it, open the supplier and go to its <span className="font-medium">Email Alerts</span> tab.
+          What each email says, whether it is sent, and who receives it.
         </p>
       </div>
       <div className="flex gap-5">
@@ -96,17 +95,27 @@ export default function EmailAlertsTab({ firstEmail = null }) {
               <textarea ref={bodyRef} rows={11} className={`${field} font-mono text-xs`} value={a.body}
                 onFocus={() => { lastField.current = 'body'; }} onChange={(e) => edit(a.type, 'body', e.target.value)} />
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-blue-600" checked={!!a.enabled} onChange={(e) => edit(a.type, 'enabled', e.target.checked)} />
+                Send this email
+              </label>
               <div>
-                <label className={lbl}>CC <span className="font-normal text-gray-400">(every supplier)</span></label>
-                <textarea rows={2} className={field} value={a.cc} placeholder="name@company.com" onChange={(e) => edit(a.type, 'cc', e.target.value)} />
+                <label className={lbl}>To</label>
+                <textarea rows={2} className={field} disabled={!a.enabled} value={a.to} placeholder="you@company.com, team@company.com" onChange={(e) => edit(a.type, 'to', e.target.value)} />
               </div>
-              <div>
-                <label className={lbl}>BCC <span className="font-normal text-gray-400">(every supplier)</span></label>
-                <textarea rows={2} className={field} value={a.bcc} placeholder="name@company.com" onChange={(e) => edit(a.type, 'bcc', e.target.value)} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={lbl}>CC</label>
+                  <textarea rows={2} className={field} disabled={!a.enabled} value={a.cc} placeholder="name@company.com" onChange={(e) => edit(a.type, 'cc', e.target.value)} />
+                </div>
+                <div>
+                  <label className={lbl}>BCC</label>
+                  <textarea rows={2} className={field} disabled={!a.enabled} value={a.bcc} placeholder="name@company.com" onChange={(e) => edit(a.type, 'bcc', e.target.value)} />
+                </div>
               </div>
+              <p className="text-xs text-gray-400">Applies to every supplier. Separate addresses with commas. Up to 10 in each box.</p>
             </div>
-            <p className="text-xs text-gray-400">CC and BCC here are added to this alert for every supplier that uses it, on top of any CC / BCC set on the supplier. Separate addresses with commas.</p>
             <button type="button" className="text-xs text-blue-600 hover:underline"
               onClick={() => { edit(a.type, 'subject', a.defaultSubject); edit(a.type, 'body', a.defaultBody); }}>Reset subject and message to default</button>
           </div>

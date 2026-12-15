@@ -291,29 +291,28 @@ function EmailTab() {
 
 // ── Tab: Purchase Orders ───────────────────────────────────────────────────────
 
-function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
+function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }) {
   const [saving, setSaving]             = useState(false);
   const [saveError, setSaveError]       = useState(null);
   const [poFormat, setPoFormat]         = useState('PO-{DATE}-{NUM}');
-  const [nextPoNumber, setNextPoNumber] = useState('');
-  const poNumberLocked                  = !!initialPoNextNumber;
+  const [nextPoNumber, setNextPoNumber] = useState(initialPoNextNumber || '00001');
 
   async function handleSave() {
-    if (!poNumberLocked && (!nextPoNumber || parseInt(nextPoNumber, 10) < 1)) {
-      setSaveError('Please enter a valid starting PO number.');
+    if (!poNumberLocked && (!/^\d+$/.test(nextPoNumber) || parseInt(nextPoNumber, 10) < 1)) {
+      setSaveError('Please enter a valid starting PO number (digits only).');
       return;
     }
     setSaving(true);
     setSaveError(null);
     try {
       const payload = { po_format: poFormat };
-      if (!poNumberLocked) payload.po_next_number = String(parseInt(nextPoNumber, 10));
+      if (!poNumberLocked) payload.po_next_number = nextPoNumber;
       const res = await fetch('/api/settings', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error('Failed to save settings.');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed to save settings.');
     } catch (err) {
       setSaveError(err.message);
     } finally {
@@ -321,7 +320,8 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
     }
   }
 
-  const displayNextNumber = poNumberLocked ? initialPoNextNumber : (nextPoNumber || '1');
+  const displayNextNumber = poNumberLocked ? (initialPoNextNumber || '00001') : (nextPoNumber || '00001');
+  const numWidth = Math.max(4, String(displayNextNumber).length);
 
   return (
     <div className="space-y-4">
@@ -340,7 +340,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
               Example: <span className="font-mono text-gray-700">
                 {poFormat
                   .replace('{DATE}', new Date().toISOString().slice(0, 10).replace(/-/g, ''))
-                  .replace('{NUM}', String(displayNextNumber).padStart(4, '0'))
+                  .replace('{NUM}', String(displayNextNumber).padStart(numWidth, '0'))
                 }
               </span>
             </p>
@@ -350,27 +350,27 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
         <div className="w-44">
           <h3 className="text-sm font-semibold text-gray-800 mb-1">Next PO Number</h3>
           <p className="text-xs text-gray-500 mb-3">
-            Starting sequence number. Can only be set once.
+            Starting sequence number. Can be changed until the first PO is created. If left as is, 00001 is used.
           </p>
           {poNumberLocked ? (
             <div className="flex items-center gap-2">
               <p className="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-500 w-full">
-                {String(initialPoNextNumber).padStart(4, '0')}
+                {String(initialPoNextNumber || '00001').padStart(numWidth, '0')}
               </p>
               <span className="text-xs text-gray-400 whitespace-nowrap">Locked</span>
             </div>
           ) : (
-            <Input type="number" min="1" value={nextPoNumber} onChange={(e) => setNextPoNumber(e.target.value)} placeholder="e.g. 1000" />
+            <Input type="text" inputMode="numeric" value={nextPoNumber} onChange={(e) => setNextPoNumber(e.target.value.replace(/\D/g, ''))} placeholder="00001" />
           )}
           {!poNumberLocked && (
-            <p className="text-xs text-amber-600 mt-2">⚠ Once saved, this value cannot be changed.</p>
+            <p className="text-xs text-amber-600 mt-2">⚠ Cannot be changed after the first PO is created.</p>
           )}
         </div>
       </div>
 
       {saveError && <p className="text-sm text-red-600">{saveError}</p>}
 
-      {!poNumberLocked && <SaveButton onClick={handleSave} saving={saving} />}
+      <SaveButton onClick={handleSave} saving={saving} />
 
     </div>
 
@@ -385,7 +385,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber }) {
 
 const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'Users'];
 
-export default function SettingsClient({ suppliers, locations, poNextNumber }) {
+export default function SettingsClient({ suppliers, locations, poNextNumber, poNumberLocked }) {
   const [activeTab, setActiveTab] = useState('PDF');
 
   return (
@@ -416,7 +416,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber }) {
         {activeTab === 'PDF' ? (
           <PDFTab />
         ) : activeTab === 'Purchase Orders' ? (
-          <PurchaseOrdersTab poNextNumber={poNextNumber} />
+          <PurchaseOrdersTab poNextNumber={poNextNumber} poNumberLocked={poNumberLocked} />
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
             {activeTab === 'Shipping' && <ShipmentSettingsTab />}

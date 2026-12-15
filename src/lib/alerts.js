@@ -1,7 +1,6 @@
 // /src/lib/alerts.js
-// Email alerts to the retailer's own team about a supplier. What each email says (subject and message) is
-// set once in Settings -> Email Alerts; which alerts a supplier uses, and who gets them, is set on the
-// supplier (Suppliers -> Email Alerts tab). Never throws: an alert that can't be sent must not break the
+// Email alerts to the retailer's own team about a supplier. What each email says, whether it is sent, and who
+// gets it (To / CC / BCC) is set once per store in Settings -> Emails. Never throws: an alert that can't be sent must not break the
 // work that triggered it. Server-side only.
 import nodemailer from 'nodemailer';
 import { supabase } from '@/lib/supabaseClient';
@@ -70,6 +69,13 @@ export async function loadTemplates(tenantId) {
   return Object.fromEntries(Object.entries(ALERT_TYPES).map(([type, d]) => [type, { subject: saved.get(type)?.subject ?? d.subject, body: saved.get(type)?.body ?? d.body, cc: saved.get(type)?.cc_emails ?? '', bcc: saved.get(type)?.bcc_emails ?? '', isDefault: !saved.has(type) }]));
 }
 
+/** Per alert: is it sent, and to whom (Settings -> Emails). */
+export async function loadRecipients(tenantId) {
+  const { data } = await supabase.from('alert_recipients').select('alert_type, enabled, to_emails').eq('tenant_id', tenantId);
+  const saved = new Map((data ?? []).map((r) => [r.alert_type, r]));
+  return Object.fromEntries(Object.keys(ALERT_TYPES).map((type) => [type, { enabled: !!saved.get(type)?.enabled, to: saved.get(type)?.to_emails ?? '' }]));
+}
+
 /**
  * @param {'po_release_failed'|'ship_file_failed'} kind
  * @param {object} vars  values for the template placeholders
@@ -77,16 +83,13 @@ export async function loadTemplates(tenantId) {
  */
 export async function sendAlert({ tenantId, supplierId, kind, vars, attachments }) {
   try {
-    if (!ALERT_TYPES[kind] || !supplierId) return { sent: false, reason: 'unknown alert' };
-    const { data: s } = await supabase.from('supplier_alert_settings').select('enabled, emails, cc_emails, bcc_emails')
-      .eq('tenant_id', tenantId).eq('supplier_id', supplierId).eq('alert_type', kind).maybeSingle();
-    if (!s?.enabled) return { sent: false, reason: 'off for this supplier' };
-    const { valid } = parseEmailList(s.emails);
+    if (!ALERT_TYPES[kind]) return { sent: false, reason: 'unknown alert' };
+    const s = (await loadRecipients(tenantId))[kind];
+    if (!s.enabled) return { sent: false, reason: 'this alert is turned off' };
+    const { valid } = parseEmailList(s.to);
     if (!valid.length) return { sent: false, reason: 'no recipients' };
     const t = (await loadTemplates(tenantId))[kind];
-    // The retailer-wide CC / BCC for this alert (Settings) plus this supplier's own, without repeats
-    const merge = (...lists) => [...new Set(lists.flatMap((l) => parseEmailList(l).valid))];
-    const cc = merge(t.cc, s.cc_emails), bcc = merge(t.bcc, s.bcc_emails).filter((e) => !cc.includes(e));
+    const cc = parseEmailList(t.cc).valid, bcc = parseEmailList(t.bcc).valid.filter((e) => !cc.includes(e));
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT), secure: true,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },

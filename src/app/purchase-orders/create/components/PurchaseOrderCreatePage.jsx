@@ -410,23 +410,6 @@ export default function PurchaseOrderCreatePage({
   // Line items unlocked in edit mode (supplier already set), or once supplier chosen in create mode
   const lineItemsActive = editMode ? true : !!header.supplier_id;
 
-  if (!editMode && !poNextNumber) {
-    return (
-      <AppLayout title="New Purchase Order" showActionBar={false} bareLayout={true}>
-        <div className="bg-white rounded-lg border border-amber-200 shadow-sm p-8 text-center max-w-lg mx-auto mt-8">
-          <svg className="mx-auto h-10 w-10 text-amber-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-          </svg>
-          <h2 className="text-base font-semibold text-gray-800 mb-2">PO Numbering Not Configured</h2>
-          <p className="text-sm text-gray-500 mb-6">
-            You must set a starting PO number in Settings before creating purchase orders.
-          </p>
-          <Button onClick={() => router.push('/settings')}>Go to Settings</Button>
-        </div>
-      </AppLayout>
-    );
-  }
-
   return (
     <AppLayout title={editMode ? "Edit Purchase Order" : "New Purchase Order"} showActionBar={false} bareLayout={true}>
       <ConfirmModal

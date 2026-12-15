@@ -40,6 +40,11 @@ export async function POST(request) {
       if (addrError) throw addrError;
     }
 
+    // New suppliers start with Acknowledgement required turned on
+    const { error: ackError } = await supabase.from("supplier_transmission_settings")
+      .upsert({ tenant_id: tenantId, supplier_id: supplier.id, ack_required: true }, { onConflict: "supplier_id" });
+    if (ackError) console.error("Failed to set default acknowledgement:", ackError.message);
+
     return NextResponse.json({ id: supplier.id }, { status: 201 });
   } catch (err) {
     await logError({ source: 'api/suppliers/POST', error: err, tenantId });

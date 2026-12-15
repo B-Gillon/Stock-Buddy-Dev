@@ -16,6 +16,7 @@ import { setUserCookie } from "@/lib/shopify/userCookie";
 import { supabase } from "@/lib/supabaseClient";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { SHOPIFY_API_VERSION } from "@/lib/sync/shopifyHelpers";
+import { seedNewTenant } from "@/lib/seedData";
 
 export async function POST(request) {
   // 1. Verify session token and extract shop domain
@@ -94,6 +95,16 @@ export async function POST(request) {
     }
 
     console.log("[TokenExchange] Tenant upserted successfully for shop:", shop);
+
+    // First install of this store: add the sample supplier. Non-fatal.
+    if (!existing) {
+      try {
+        const { data: t } = await supabase.from("tenants").select("id").eq("shop_domain", shop).maybeSingle();
+        if (t?.id) await seedNewTenant(t.id);
+      } catch (seedErr) {
+        console.error("[TokenExchange] Seed data failed:", seedErr.message);
+      }
+    }
     const response = NextResponse.json({ success: true });
 
     // 5. Record which staff user is using the app (for PO activity history).
