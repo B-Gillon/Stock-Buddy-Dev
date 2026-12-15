@@ -74,7 +74,7 @@ export async function POST(request, { params }) {
     let creds = null;
     let locId = null;
     const { po, lines: fullLines } = await fetchPOWithLines(poId, tenantId);
-    if (po.receiving_source === "stock_buddy") {
+    if (locSettings.receiving_source === "stock_buddy") {
       const plan = [];
       for (const [lineId, total] of Object.entries(totals)) {
         const l = lineById.get(lineId);

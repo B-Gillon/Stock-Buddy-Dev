@@ -122,7 +122,7 @@ export default async function ReceivePOPage({ params }) {
 
   return (
     <AppLayout title={flatPO.po_number} showActionBar={false}>
-      <ClientReceivePOPage po={flatPO} lines={flatLines} slug={slug} putawayMethod={locSettings.putaway_method} pushesToShopify={po.receiving_source === "stock_buddy"} />
+      <ClientReceivePOPage po={flatPO} lines={flatLines} slug={slug} putawayMethod={locSettings.putaway_method} pushesToShopify={locSettings.receiving_source === "stock_buddy"} />
     </AppLayout>
   );
 }

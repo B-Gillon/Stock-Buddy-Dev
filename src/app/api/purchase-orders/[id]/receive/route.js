@@ -104,7 +104,7 @@ export async function POST(request, { params }) {
     // Shopify FIRST: if it can't be updated, nothing is received.
     let pushed = [];
     let creds = null, locId = null;
-    if (withPutaway && poRow.receiving_source === "stock_buddy") {
+    if (withPutaway && locSettings.receiving_source === "stock_buddy") {
       const { data: pl } = await supabase.from("purchase_order_lines").select("id, putaway_qty_units, shopify_available_pushed").eq("purchase_order_id", poId).eq("tenant_id", tenantId);
       const plById = new Map((pl ?? []).map((x) => [x.id, x]));
       const plan = [];

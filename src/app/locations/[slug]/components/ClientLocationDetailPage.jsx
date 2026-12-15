@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
-import { PUTAWAY_METHODS } from "@/lib/putawayMethods";
+import { PUTAWAY_METHODS, RECEIVING_SOURCES } from "@/lib/putawayMethods";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -356,7 +356,7 @@ export default function ClientLocationDetailPage({ location, initialContacts, in
 
       </div>
 
-      {/* ── Putaway + Notes ── */}
+      {/* ── Putaway + Receiving + Notes ── */}
       <div className="flex gap-4 mb-4 items-stretch">
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 shrink-0 w-96">
           <h2 className="text-sm font-semibold text-gray-700 mb-3">Putaway</h2>
@@ -384,6 +384,23 @@ export default function ClientLocationDetailPage({ location, initialContacts, in
           </label>
           <p className="text-xs text-gray-500 mt-1">
             When unchecked, a Bin Location that already has inventory in it can&apos;t be used, and the same Bin Location can&apos;t be used for two different SKUs.
+          </p>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 flex-1 min-w-0">
+          <h2 className="text-sm font-semibold text-gray-700 mb-3">Receiving</h2>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Receiving Source</label>
+          <select
+            value={settings.receiving_source}
+            onChange={(e) => saveSettings({ receiving_source: e.target.value }, "Receiving Source saved.")}
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {RECEIVING_SOURCES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mt-2">
+            {settings.receiving_source === "stock_buddy"
+              ? "Stock Buddy updates Shopify's available quantity when stock is received or put away at this location."
+              : "A warehouse or 3PL updates Shopify. Stock Buddy records receiving but does not change Shopify's available quantity."}
           </p>
         </div>
 
