@@ -43,6 +43,10 @@ export async function saveTenantLogo(tenantId, buffer, kind = 'pdf') {
   if (format !== 'png' && format !== 'jpeg') throw new Error('Only PNG and JPG files are accepted.');
   let contentType = format === 'png' ? 'image/png' : 'image/jpeg';
   let toSave = buffer;
+  if (kind === 'header') {   // the header has room for a logo about 3 times as wide as it is tall
+    const m = await sharp(buffer).metadata();
+    if (m.width && m.height && m.width / m.height > 3) throw new Error('This logo is too wide for the header. Use one that is no more than 3 times as wide as it is tall (for example 300 × 100 px).');
+  }
   if (kind === 'header') {   // shown about 64 px tall: keep a small copy (it is sent with every page)
     toSave = await sharp(buffer).resize({ width: 480, height: 192, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
     contentType = 'image/png';

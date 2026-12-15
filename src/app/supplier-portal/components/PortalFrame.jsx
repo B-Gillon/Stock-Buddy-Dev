@@ -28,7 +28,7 @@ export default function PortalFrame({ supplierName, email, active: activeKey, ch
           <div className="flex min-w-0 items-end justify-between gap-4">
             <Link href="/supplier-portal" className="flex shrink-0 items-center gap-3 self-end pb-0.5 hover:opacity-90">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={headerLogo || "/STOCK_BUDDY_LOGO__1_.png"} alt="Logo" className="h-16 w-auto object-contain" />
+              <img src={headerLogo || "/STOCK_BUDDY_LOGO__1_.png"} alt="Logo" className="h-16 w-auto max-w-[12rem] object-contain" />
               <div className="min-w-0">
                 <h1 className="sb-accent-text text-2xl font-semibold" style={gradientStyle}>Stock Buddy</h1>
                 <p className="sb-accent-text mt-0.5 text-xs" style={gradientStyle}>Inventory Management for the Modern Age</p>

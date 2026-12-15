@@ -164,7 +164,7 @@ export default function Header() {
         <Link href="/dashboard" className="shrink-0 flex items-center gap-3 hover:opacity-90 transition-opacity self-end pb-0.5">
 {headerLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={headerLogo} alt="Logo" className="h-16 w-auto object-contain" />
+            <img src={headerLogo} alt="Logo" className="h-16 w-auto max-w-[12rem] object-contain" />
           ) : (
           <Image
               src="/STOCK_BUDDY_LOGO__1_.png"

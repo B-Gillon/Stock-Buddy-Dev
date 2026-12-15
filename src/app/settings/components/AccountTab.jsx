@@ -132,7 +132,7 @@ export default function AccountTab() {
           <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} fallbackText="The PDF logo is used, if there is one" onSaved={load}
             help="Shown at the top of the emails Stock Buddy sends your users. If you leave it empty, the logo from Settings → PDF is used." />
           <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} fallbackText="The Stock Buddy logo is used" onSaved={() => { load(); router.refresh(); }}
-            help="Replaces the SB logo at the top left of every page." />
+            help="Replaces the SB logo at the top left of every page. Use a roughly square or horizontal logo, no wider than 3 times its height (for example 300 × 100 px)." />
         </div>
       </div>
 
