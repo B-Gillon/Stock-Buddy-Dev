@@ -11,7 +11,11 @@
 import { Suspense } from "react";
 import Script from "next/script";
 import "./globals.css";
+import { headers } from "next/headers";
 import AppBridgeProvider from "./components/AppBridgeProvider";
+import BrandingProvider from "./components/BrandingContext";
+import { supabase } from "@/lib/supabaseClient";
+import { getBranding, brandingCss } from "@/lib/branding";
 
 const GA_ID = "G-92VPVTJDC4";
 
@@ -20,7 +24,19 @@ export const metadata = {
   description: "Inventory and product management for Shopify",
 };
 
-export default function RootLayout({ children }) {
+// The signed-in store's colors and header logo (Settings -> Account). Pages with no store (sign-in) get the standard look.
+async function storeBranding() {
+  try {
+    const shop = (await headers()).get("x-shop-domain");
+    if (!shop) return null;
+    const { data: t } = await supabase.from("tenants").select("id").eq("shop_domain", shop).maybeSingle();
+    return t?.id ? await getBranding(t.id) : null;
+  } catch { return null; }
+}
+
+export default async function RootLayout({ children }) {
+  const branding = await storeBranding();
+  const css = branding ? brandingCss(branding) : "";
   return (
     <html lang="en">
       <head>
@@ -28,6 +44,7 @@ export default function RootLayout({ children }) {
             api-key meta tag. Provides window.shopify (session tokens, user identity). */}
         <meta name="shopify-api-key" content={process.env.NEXT_PUBLIC_SHOPIFY_API_KEY} />
         <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+        {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       </head>
       <body className="bg-gray-100">
 
@@ -48,7 +65,9 @@ export default function RootLayout({ children }) {
         <div id="app-root" className="min-h-screen flex flex-col">
           <Suspense fallback={null}>
             <AppBridgeProvider>
-              {children}
+              <BrandingProvider headerLogo={branding?.headerLogo ?? null}>
+                {children}
+              </BrandingProvider>
             </AppBridgeProvider>
           </Suspense>
         </div>

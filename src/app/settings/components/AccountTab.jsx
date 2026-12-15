@@ -1,0 +1,153 @@
+'use client';
+// Settings -> Account: the store's name, its logos for emails and the page header, and the colors of the page header.
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+
+const card = 'rounded-lg border border-gray-200 bg-white p-5 space-y-4';
+const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
+const lbl = 'block text-sm font-medium text-gray-700 mb-1';
+const btn = 'inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed';
+
+function LogoUpload({ kind, title, help, has, onSaved }) {
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  const loadCurrent = useCallback(async () => {
+    if (!has) { setPreview(null); return; }
+    const r = await fetch(`/api/settings/logo?kind=${kind}`);
+    if (r.ok) setPreview(URL.createObjectURL(await r.blob()));
+  }, [kind, has]);
+  useEffect(() => { loadCurrent(); }, [loadCurrent]);
+
+  function choose(f) { setFile(f); setMsg(null); if (f) setPreview(URL.createObjectURL(f)); }
+
+  async function upload() {
+    setBusy(true); setMsg(null);
+    try {
+      const form = new FormData(); form.append('logo', file);
+      const res = await fetch(`/api/settings/logo?kind=${kind}`, { method: 'POST', body: form });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Upload failed');
+      setFile(null); setMsg({ ok: true, text: 'Logo saved.' }); onSaved?.();
+    } catch (e) { setMsg({ ok: false, text: e.message }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
+      <p className="text-xs text-gray-500">{help}</p>
+      <div className="flex h-24 w-full max-w-xs items-center justify-center rounded-md border border-dashed border-gray-300 bg-gray-50 p-2">
+        {preview
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={preview} alt="" className="max-h-20 max-w-full object-contain" />
+          : <span className="text-xs text-gray-400">No logo uploaded</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="file" accept="image/png,image/jpeg" onChange={(e) => choose(e.target.files?.[0] ?? null)} className="text-xs text-gray-600" />
+        <button type="button" className={btn} disabled={!file || busy} onClick={upload}>{busy ? 'Uploading…' : 'Upload'}</button>
+      </div>
+      <p className="text-xs text-gray-400">PNG or JPG · Max 2 MB</p>
+      {msg && <p className={`text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
+    </div>
+  );
+}
+
+export default function AccountTab() {
+  const router = useRouter();
+  const [data, setData] = useState(null);
+  const [name, setName] = useState('');
+  const [colors, setColors] = useState({ accent: '', header_text: '', header_bg: '' });
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/account');
+    const d = await res.json().catch(() => null);
+    if (res.ok && d) { setData(d); setName(d.store_name); setColors(d.colors); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data) return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
+
+  const dirty = name !== data.store_name || Object.keys(colors).some((k) => (colors[k] ?? '').trim() !== (data.colors[k] ?? ''));
+
+  async function save() {
+    setSaving(true); setNote(null);
+    try {
+      const res = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store_name: name, colors }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Save failed');
+      setData(d); setName(d.store_name); setColors(d.colors);
+      setNote({ ok: true, text: 'Saved.' });
+      router.refresh();   // re-draws the page with the new colors
+    } catch (e) { setNote({ ok: false, text: e.message }); }
+    finally { setSaving(false); setTimeout(() => setNote(null), 6000); }
+  }
+
+  const colorRows = [
+    { key: 'accent', label: 'Static text and button color', help: 'The “Stock Buddy” name in the header, and every blue button, link and highlight.' },
+    { key: 'header_text', label: 'Header link color', help: 'The links in the header (Products, Inventory, and so on).' },
+    { key: 'header_bg', label: 'Header color', help: 'The background of the header.' },
+  ];
+
+  return (
+    <div className="space-y-5 max-w-3xl">
+      <div>
+        <h2 className="text-base font-semibold text-gray-900">Account</h2>
+        <p className="mt-1 text-sm text-gray-500">Your store&apos;s name, logos and header colors.</p>
+      </div>
+
+      <div className={card}>
+        <h3 className="text-sm font-semibold text-gray-800">Store</h3>
+        <div>
+          <label className={lbl}>Store Name</label>
+          <input className={`${field} max-w-sm`} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+          <p className="mt-1 text-xs text-gray-500">Used in the emails Stock Buddy sends your users. It starts as your Shopify store&apos;s name.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className={lbl}>Shopify Store Address</label>
+            <p className="text-sm text-gray-800">{data.shop_domain || '—'}</p>
+          </div>
+          <div>
+            <label className={lbl}>Installed</label>
+            <p className="text-sm text-gray-800">{data.installed_at ? new Date(data.installed_at).toLocaleDateString() : '—'}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className={card}>
+        <h3 className="text-sm font-semibold text-gray-800">Logos</h3>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <LogoUpload kind="email" title="Logo for emails" has={data.has_email_logo} onSaved={load}
+            help="Shown at the top of the emails Stock Buddy sends your users. If you leave it empty, the logo from Settings → PDF is used." />
+          <LogoUpload kind="header" title="Logo for header" has={data.has_header_logo} onSaved={() => { load(); router.refresh(); }}
+            help="Replaces the SB logo at the top left of every page." />
+        </div>
+      </div>
+
+      <div className={card}>
+        <h3 className="text-sm font-semibold text-gray-800">Header colors</h3>
+        <p className="text-xs text-gray-500">Enter a hex color such as #155dfc. Leave a box empty to keep the standard color.</p>
+        <div className="space-y-4">
+          {colorRows.map((r) => (
+            <div key={r.key}>
+              <label className={lbl}>{r.label}</label>
+              <input className={`${field} max-w-[11rem] font-mono`} value={colors[r.key] ?? ''} maxLength={7} placeholder={data.defaults[r.key]}
+                onChange={(e) => setColors((c) => ({ ...c, [r.key]: e.target.value }))} />
+              <p className="mt-1 text-xs text-gray-500">{r.help}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+        {note && <span className={`text-sm ${note.ok ? 'text-green-600' : 'text-red-600'}`}>{note.text}</span>}
+        <button type="button" className={btn} onClick={save} disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save Changes'}</button>
+      </div>
+    </div>
+  );
+}

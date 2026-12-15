@@ -214,7 +214,12 @@ export async function proxy(request) {
 
   if (!shopDomain) {
     // Not inside Shopify and not signed in: send page visits to the website login
-    if (!isApi) return NextResponse.redirect(new URL("/login", request.url));
+    if (!isApi) {
+      // Back to the sign-in page of the store this browser last signed in to, if it remembers one
+      const last = request.cookies.get("sb-store")?.value;
+      const valid = last && /^[a-z0-9][a-z0-9-]{0,60}$/.test(last);
+      return NextResponse.redirect(new URL(valid ? `/login/${last}` : "/login", request.url));
+    }
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 

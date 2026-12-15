@@ -1,8 +1,10 @@
-// /src/app/api/settings/logo/route.js — this store's logo (Settings -> PDF): GET the image, POST a new one
+// /src/app/api/settings/logo/route.js — this store's logos: GET the image, POST a new one. ?kind=pdf (default) | email | header
 import { NextResponse } from 'next/server';
 import { getTenantId } from '@/lib/tenants';
 import { logError } from '@/lib/logError';
-import { getTenantLogo, saveTenantLogo } from '@/lib/tenantLogo';
+import { getTenantLogo, saveTenantLogo, LOGO_KINDS } from '@/lib/tenantLogo';
+
+const kindOf = (request) => { const k = new URL(request.url).searchParams.get('kind') ?? 'pdf'; return k in LOGO_KINDS ? k : 'pdf'; };
 
 const forbidden = (request) => request.headers.get('x-auth-role') === 'supplier';
 
@@ -11,7 +13,7 @@ export async function GET(request) {
   let tenantId = null;
   try {
     tenantId = await getTenantId(request);
-    const logo = await getTenantLogo(tenantId, { fallback: true });
+    const logo = await getTenantLogo(tenantId, { kind: kindOf(request), fallback: true });
     if (!logo) return NextResponse.json({ error: 'No logo' }, { status: 404 });
     return new NextResponse(logo.buffer, { status: 200, headers: { 'Content-Type': logo.contentType, 'Cache-Control': 'no-store' } });
   } catch (err) {
@@ -27,7 +29,7 @@ export async function POST(request) {
     tenantId = await getTenantId(request);
     const file = (await request.formData()).get('logo');
     if (!file || typeof file === 'string') return NextResponse.json({ error: 'No file provided' }, { status: 400 });
-    try { await saveTenantLogo(tenantId, Buffer.from(await file.arrayBuffer())); }
+    try { await saveTenantLogo(tenantId, Buffer.from(await file.arrayBuffer()), kindOf(request)); }
     catch (err) { return NextResponse.json({ error: err.message }, { status: 400 }); }
     return NextResponse.json({ success: true });
   } catch (err) {

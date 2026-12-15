@@ -8,6 +8,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
 import SignOutButton from "@/app/components/SignOutButton";
+import { useBranding } from "@/app/components/BrandingContext";
 
 
 const NAV_ITEMS = [
@@ -57,7 +58,7 @@ function NavDropdown({ label, items, activePrefixes }) {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1 px-2 py-1.5 text-sm font-medium rounded-md transition ${
+        className={`sb-nav flex items-center gap-1 px-2 py-1.5 text-sm font-medium rounded-md transition ${
           isGroupActive
             ? "text-white bg-white/20"
             : "text-gray-200 hover:text-white hover:bg-white/10"
@@ -99,6 +100,7 @@ function NavDropdown({ label, items, activePrefixes }) {
 }
 
 export default function Header() {
+  const { headerLogo } = useBranding();
   // Only the website login (not Shopify) has a session to end
   const [webUser, setWebUser] = useState(null);
   const [syncing, setSyncing] = useState(false);
@@ -155,24 +157,29 @@ export default function Header() {
   const pathname = usePathname();
 
   return (
-    <header className="w-full bg-gray-800 text-white px-4 py-3 rounded-lg shadow">
+    <header className="sb-header w-full bg-gray-800 text-white px-4 py-3 rounded-lg shadow">
       <div className="flex items-end justify-between gap-4 min-w-0">
 
         {/* Left: Mascot + Brand — align to end so it sits at the same baseline as the nav */}
         <Link href="/dashboard" className="shrink-0 flex items-center gap-3 hover:opacity-90 transition-opacity self-end pb-0.5">
+{headerLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={headerLogo} alt="Logo" className="h-16 w-auto object-contain" />
+          ) : (
           <Image
-            src="/STOCK_BUDDY_LOGO__1_.png"
-            alt="Stock Buddy logo"
-            width={88}
-            height={88}
-            className="h-16 w-auto object-contain"
-          />
+              src="/STOCK_BUDDY_LOGO__1_.png"
+              alt="Stock Buddy logo"
+              width={88}
+              height={88}
+              className="h-16 w-auto object-contain"
+            />
+          )}
           <div className="min-w-0">
             <div className="flex items-baseline gap-2">
-              <h1 className="text-2xl font-semibold" style={gradientStyle}>Stock Buddy</h1>
+              <h1 className="sb-accent-text text-2xl font-semibold" style={gradientStyle}>Stock Buddy</h1>
               <span className="text-xs text-gray-400">v1.0</span>
             </div>
-            <p className="text-xs mt-0.5" style={gradientStyle}>
+            <p className="sb-accent-text text-xs mt-0.5" style={gradientStyle}>
               Inventory Management for the Modern Age
             </p>
           </div>
@@ -212,7 +219,7 @@ export default function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2 py-1.5 text-sm font-medium rounded-md transition whitespace-nowrap ${
+                  className={`sb-nav px-2 py-1.5 text-sm font-medium rounded-md transition whitespace-nowrap ${
                     isActive
                       ? "text-white bg-white/20"
                       : "text-gray-200 hover:text-white hover:bg-white/10"
@@ -225,7 +232,7 @@ export default function Header() {
 
             <Link
               href="/errors"
-              className={`ml-1 px-2 py-1.5 text-sm font-medium rounded-md transition whitespace-nowrap ${
+              className={`sb-nav ml-1 px-2 py-1.5 text-sm font-medium rounded-md transition whitespace-nowrap ${
                 pathname.startsWith("/errors") ? "text-white bg-white/20" : "text-gray-200 hover:text-white hover:bg-white/10"
               }`}
             >
@@ -234,7 +241,7 @@ export default function Header() {
 
             <Link
               href="/settings"
-              className="ml-1 p-1.5 text-gray-200 hover:text-white hover:bg-white/10 rounded-md transition"
+              className="sb-nav ml-1 p-1.5 text-gray-200 hover:text-white hover:bg-white/10 rounded-md transition"
               title="Settings"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
@@ -243,7 +250,7 @@ export default function Header() {
               </svg>
             </Link>
             {webUser && (
-              <SignOutButton className="ml-2 rounded-md border border-white/30 px-2.5 py-1 text-xs text-gray-200 hover:bg-white/10 transition" />
+              <SignOutButton className="sb-nav ml-2 rounded-md border border-white/30 px-2.5 py-1 text-xs text-gray-200 hover:bg-white/10 transition" />
             )}
           </nav>
         </div>

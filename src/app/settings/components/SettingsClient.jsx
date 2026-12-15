@@ -8,6 +8,7 @@ import UsersTab from './UsersTab';
 import ShipmentSettingsTab from './ShipmentSettingsTab';
 import EmailAlertsTab from './EmailAlertsTab';
 import SchedulerTab from './SchedulerTab';
+import AccountTab from './AccountTab';
 
 // ── Shared UI helpers ──────────────────────────────────────────────────────────
 
@@ -383,10 +384,10 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
 
 // ── Main Settings component ────────────────────────────────────────────────────
 
-const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'Users'];
+const TABS = ['Account', 'PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'Users'];
 
 export default function SettingsClient({ suppliers, locations, poNextNumber, poNumberLocked, showScheduler = false }) {
-  const [activeTab, setActiveTab] = useState('PDF');
+  const [activeTab, setActiveTab] = useState('Account');
   const tabs = TABS;
 
   return (
@@ -420,6 +421,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber, poN
           <PurchaseOrdersTab poNextNumber={poNextNumber} poNumberLocked={poNumberLocked} />
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-8 py-7">
+            {activeTab === 'Account' && <AccountTab />}
             {activeTab === 'Shipping' && <ShipmentSettingsTab />}
             {activeTab === 'Emails' && <EmailAlertsTab firstEmail={{ title: 'New PO Order', content: <EmailTab /> }} />}
             {activeTab === 'Scheduler' && <SchedulerTab showJobs={showScheduler} />}
