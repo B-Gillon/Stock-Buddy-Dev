@@ -5,12 +5,12 @@
 export const DEFAULT_FILE_NAME_PATTERN = '{po_number}';
 
 export const FILE_NAME_TOKENS = {
-  po_number:       'PO number, e.g. PO-20261113-0001',
+  po_number:       'PO number, e.g. PO-111326-00001',
   supplier_number: 'Supplier number',
-  po_date:         'PO date as YYYYMMDD',
-  date:            'Date sent as YYYYMMDD (UTC)',
+  po_date:         'PO date as MMDDYY',
+  date:            'Date sent as MMDDYY (UTC)',
   time:            'Time sent as HHMMSS (UTC)',
-  datetime:        'Date and time sent as YYYYMMDD-HHMMSS (UTC)',
+  datetime:        'Date and time sent as MMDDYY-HHMMSS (UTC)',
 };
 
 /**
@@ -44,9 +44,10 @@ const pad = (n) => String(n).padStart(2, '0');
 export function buildPOFileBase(pattern, { poNumber, supplierNumber, poDate, now = new Date() }) {
   const p = validateFileNamePattern(pattern).ok ? String(pattern).trim() : DEFAULT_FILE_NAME_PATTERN;
 
-  const ymd = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}`;
+  const ymd = `${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCFullYear() % 100)}`;
   const hms = `${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
-  const poYmd = String(poDate ?? '').substring(0, 10).replace(/-/g, '');
+  const [py, pm, pd] = String(poDate ?? '').substring(0, 10).split('-');
+  const poYmd = py && pm && pd ? `${pm}${pd}${py.slice(2)}` : '';
 
   const values = {
     po_number:       poNumber ?? '',
