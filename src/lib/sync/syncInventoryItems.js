@@ -2,16 +2,31 @@ import { supabase } from "@/lib/supabaseClient";
 import fetchInventoryItems from "@/lib/sync/fetchInventoryItems";
 import fetchAllRows from "@/lib/sync/fetchAllRows";
 import processInventoryItems from "@/lib/sync/processInventoryItems";
+import { inChunks } from "@/lib/sync/syncState";
+import { gidToId } from "@/lib/sync/shopifyHelpers";
 
-export default async function syncInventoryItems(credentials = {}, tenantId) {
+// since: ISO time = incremental (only items changed since then); null = everything.
+export default async function syncInventoryItems(credentials = {}, tenantId, { since = null } = {}) {
   if (!tenantId) throw new Error("syncInventoryItems requires a tenantId");
 
-  // Fetch variants scoped to this tenant only
+  const rawItems = await fetchInventoryItems(credentials, { since });
+  if (since && rawItems.length === 0) return { count: 0 };
+
+  // Variants of this tenant: all of them for a full sync, only the changed items' variants otherwise
   let variants;
   try {
-    variants = await fetchAllRows(() =>
-      supabase.from("variants").select("id, shopify_variant_id").eq("tenant_id", tenantId).order("id")
-    );
+    if (since) {
+      const ids = [...new Set(rawItems.map((i) => i.variant?.id && gidToId(i.variant.id)).filter(Boolean))];
+      variants = await inChunks(ids, 100, async (chunk) => {
+        const { data, error } = await supabase.from("variants").select("id, shopify_variant_id").eq("tenant_id", tenantId).in("shopify_variant_id", chunk);
+        if (error) throw error;
+        return data;
+      });
+    } else {
+      variants = await fetchAllRows(() =>
+        supabase.from("variants").select("id, shopify_variant_id").eq("tenant_id", tenantId).order("id")
+      );
+    }
   } catch (e) {
     throw new Error(`Failed to fetch variants: ${e.message}`);
   }
@@ -20,7 +35,6 @@ export default async function syncInventoryItems(credentials = {}, tenantId) {
     (variants ?? []).map((v) => [v.shopify_variant_id, v.id])
   );
 
-  const rawItems  = await fetchInventoryItems(credentials);
   const processed = processInventoryItems(rawItems, variantMap, tenantId);
 
   if (processed.length === 0) return { count: 0 };

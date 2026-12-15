@@ -4,13 +4,17 @@ import processVariants from "./processVariants";
 import { supabase, insertRows, updateSyncStatus } from "./supabaseHelpers";
 import fetchAllRows from "./fetchAllRows";
 import { getMaxVariantsPerProduct } from "./syncSettings";
+import { inChunks } from "./syncState";
 
-export default async function syncProducts(credentials = {}, tenantId) {
+// since: ISO time = incremental (only products changed since then); null = everything.
+// Returns { changed } (number of products read from Shopify).
+export default async function syncProducts(credentials = {}, tenantId, { since = null } = {}) {
   if (!tenantId) throw new Error("syncProducts requires a tenantId");
 
   // 1. FETCH PRODUCTS FROM SHOPIFY
   const maxVariants = await getMaxVariantsPerProduct(tenantId);
-  const gqlProducts = await fetchProducts(credentials, { maxVariants });
+  const gqlProducts = await fetchProducts(credentials, { maxVariants, since });
+  if (since && gqlProducts.length === 0) { await updateSyncStatus("products", tenantId); return { changed: 0 }; }
 
   // 2. PROCESS + INSERT PRODUCTS (tenant_id stamped in processProducts)
   const products = processProducts(gqlProducts, tenantId);
@@ -26,13 +30,16 @@ export default async function syncProducts(credentials = {}, tenantId) {
   // 3. FETCH REAL PRODUCT UUIDs — scoped to this tenant only
   // Read in pages: one request returns at most 1,000 rows, and any product missed here
   // would silently lose all of its variants.
-  const productRows = await fetchAllRows(() =>
-    supabase
-      .from("products")
-      .select("id, shopify_product_id, category, collection, vendor, status, tags")
-      .eq("tenant_id", tenantId)
-      .order("id")
-  ).catch((e) => { throw new Error(`Failed to fetch product UUIDs: ${e.message}`); });
+  const productCols = "id, shopify_product_id, category, collection, vendor, status, tags";
+  const productRows = since
+    ? await inChunks(products.map((p) => p.shopify_product_id), 100, async (ids) => {
+        const { data, error } = await supabase.from("products").select(productCols).eq("tenant_id", tenantId).in("shopify_product_id", ids);
+        if (error) throw new Error(`Failed to fetch product UUIDs: ${error.message}`);
+        return data;
+      })
+    : await fetchAllRows(() =>
+        supabase.from("products").select(productCols).eq("tenant_id", tenantId).order("id")
+      ).catch((e) => { throw new Error(`Failed to fetch product UUIDs: ${e.message}`); });
 
   // Build lookup maps
   const productIdMap = {};
@@ -76,4 +83,5 @@ export default async function syncProducts(credentials = {}, tenantId) {
 
   await insertRows("variants", variantsToInsert, tenantId);
   await updateSyncStatus("variants", tenantId);
+  return { changed: gqlProducts.length };
 }

@@ -112,21 +112,25 @@ export default function Header() {
     return () => { live = false; };
   }, []);
 
-  // The only sync: everything, from any page.
-  async function handleSyncEverything() {
+  // Sync from any page. "auto" brings in only what changed (and does a full sync when there has not been one in a week);
+  // "full" re-reads everything. quiet = the automatic run when the app opens: no message unless something fails.
+  async function runSync(mode, quiet = false) {
     setSyncing(true);
     try {
-      const res = await fetch("/api/sync/all", { method: "POST" });
+      const res = await fetch("/api/sync/all", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) });
       const body = await res.json().catch(() => ({}));
       if (body.last_synced_at) setLastSyncedAt(body.last_synced_at);
       // The route answers 207 (which counts as res.ok) when some steps fail, so check body.success too.
       if (!res.ok || body.success === false) {
         const detail = Array.isArray(body.errors) && body.errors.length ? body.errors.join("; ") : (body.error ?? res.statusText);
         showToast(`Sync finished with errors: ${detail}`, "error");
+      } else if (body.skipped) {
+        if (!quiet) showToast("A sync is already running.", "info");
       } else {
-        showToast("Sync complete.", "info");
+        if (!quiet) showToast(body.mode === "full" ? "Full sync complete." : "Sync complete.", "info");
+        if (!quiet) router.refresh();
+        else if (body.mode === "full" || Object.values(body.timings ?? {}).length) router.refresh();
       }
-      router.refresh();
     } catch (err) {
       showToast(`Sync failed: ${err.message}`, "error");
     } finally {
@@ -134,6 +138,17 @@ export default function Header() {
     }
   }
   const pathname = usePathname();
+
+  // Every time the app is opened: bring in what changed in Shopify (not again within 5 minutes of the last automatic run)
+  useEffect(() => {
+    try {
+      const last = Number(sessionStorage.getItem("sb-auto-sync-at") || 0);
+      if (Date.now() - last < 5 * 60 * 1000) return;
+      sessionStorage.setItem("sb-auto-sync-at", String(Date.now()));
+    } catch { /* storage unavailable: just sync */ }
+    runSync("auto", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <header className="w-full bg-gray-800 text-white px-4 py-3 rounded-lg shadow">
@@ -171,13 +186,21 @@ export default function Header() {
                   : "Last Sync: —"}
               </span>
               <button
-                onClick={handleSyncEverything}
+                onClick={() => runSync("auto")}
                 disabled={syncing}
                 className={`whitespace-nowrap px-3 py-1 rounded-md text-sm font-medium transition ${
                   syncing ? "bg-gray-600 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
                 }`}
               >
-                {syncing ? "Syncing..." : "Sync Everything"}
+                {syncing ? "Syncing..." : "Sync"}
+              </button>
+              <button
+                onClick={() => runSync("full")}
+                disabled={syncing}
+                title="Re-reads every product, variant and inventory level from Shopify. Takes longer."
+                className="whitespace-nowrap px-2 py-1 rounded-md text-xs text-gray-300 hover:text-white hover:bg-white/10 disabled:opacity-50 transition"
+              >
+                Full Sync
               </button>
             </div>
           )}

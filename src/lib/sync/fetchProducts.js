@@ -1,4 +1,5 @@
 import { shopifyGraphQL } from "./shopifyHelpers";
+import { updatedSince } from "./syncState";
 
 // Shopify allows at most 250 items per page of any list, and 2048 variants per product.
 const FIRST_PAGE_VARIANTS = 100;
@@ -28,8 +29,8 @@ const VARIANT_FIELDS = `
 `;
 
 const PRODUCTS_QUERY = `
-  query FetchProducts($first: Int!, $after: String) {
-    products(first: $first, after: $after) {
+  query FetchProducts($first: Int!, $after: String, $query: String) {
+    products(first: $first, after: $after, query: $query) {
       pageInfo { hasNextPage endCursor }
       edges {
         node {
@@ -102,14 +103,14 @@ async function fetchRemainingVariants(product, maxVariants, credentials) {
 }
 
 // maxVariants: most variants to keep per product (the "Max variants per product" setting).
-export default async function fetchProducts({ shopDomain, accessToken } = {}, { maxVariants = 2048 } = {}) {
+export default async function fetchProducts({ shopDomain, accessToken } = {}, { maxVariants = 2048, since = null } = {}) {
   const credentials = { shopDomain, accessToken };
   const all = [];
   let after = null;
   let hasNext = true;
 
   while (hasNext) {
-    const data = await shopifyGraphQL(PRODUCTS_QUERY, { first: 100, after }, credentials);
+    const data = await shopifyGraphQL(PRODUCTS_QUERY, { first: 100, after, query: updatedSince(since) }, credentials);
     const edges = data.products.edges || [];
     edges.forEach((e) => all.push(e.node));
     hasNext = data.products.pageInfo.hasNextPage;
