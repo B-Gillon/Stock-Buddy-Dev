@@ -1,13 +1,13 @@
 // Ship Methods (server only): the methods a supplier may choose when creating a shipment.
 import { supabase } from '@/lib/supabaseClient';
 
-/** [{ name, isDefault }] for one supplier, default first. Empty when the supplier has none set up. */
+/** [{ name, code, isDefault }] for one supplier, default first. Empty when the supplier has none set up. */
 export async function loadSupplierShipMethods(tenantId, supplierId) {
   const { data } = await supabase.from('supplier_ship_methods')
-    .select('is_default, ship_method:ship_methods ( name )')
+    .select('is_default, code, ship_method:ship_methods ( name )')
     .eq('tenant_id', tenantId).eq('supplier_id', supplierId);
   return (data ?? [])
-    .map((r) => ({ name: (Array.isArray(r.ship_method) ? r.ship_method[0] : r.ship_method)?.name, isDefault: !!r.is_default }))
+    .map((r) => ({ name: (Array.isArray(r.ship_method) ? r.ship_method[0] : r.ship_method)?.name, code: r.code ?? '', isDefault: !!r.is_default }))
     .filter((m) => m.name)
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
 }

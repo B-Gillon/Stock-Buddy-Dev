@@ -24,3 +24,8 @@ create table public.supplier_ship_methods (
 create unique index supplier_ship_methods_one_default on public.supplier_ship_methods (supplier_id) where is_default;
 alter table public.supplier_ship_methods enable row level security;
 create policy "Service role bypass" on public.supplier_ship_methods for all to service_role using (true);
+
+-- Ship Method Code (per supplier), used by the "Ship Method Code" column in that supplier's ship file.
+-- Applied to the dev Supabase project on 2026-12-15 (migration name: supplier_ship_method_code).
+alter table public.supplier_ship_methods add column code text;
+create unique index supplier_ship_methods_code_key on public.supplier_ship_methods (supplier_id, lower(code)) where code is not null;

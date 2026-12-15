@@ -9,10 +9,10 @@ const forbidden = (request) => request.headers.get('x-auth-role') === 'supplier'
 async function view(tenantId, supplierId) {
   const [{ data: all }, { data: mine }] = await Promise.all([
     supabase.from('ship_methods').select('id, name, description').eq('tenant_id', tenantId).order('name'),
-    supabase.from('supplier_ship_methods').select('ship_method_id, is_default').eq('tenant_id', tenantId).eq('supplier_id', supplierId),
+    supabase.from('supplier_ship_methods').select('ship_method_id, is_default, code').eq('tenant_id', tenantId).eq('supplier_id', supplierId),
   ]);
   const by = new Map((mine ?? []).map((r) => [r.ship_method_id, r]));
-  return (all ?? []).map((m) => ({ ...m, associated: by.has(m.id), isDefault: !!by.get(m.id)?.is_default }));
+  return (all ?? []).map((m) => ({ ...m, associated: by.has(m.id), isDefault: !!by.get(m.id)?.is_default, code: by.get(m.id)?.code ?? '' }));
 }
 
 async function ownSupplier(id, tenantId) {
@@ -34,7 +34,7 @@ export async function GET(request, { params }) {
   }
 }
 
-// POST { ids: [ship method ids], defaultId }
+// POST { ids: [ship method ids], defaultId, codes: { [ship method id]: code } }
 export async function POST(request, { params }) {
   if (forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   let tenantId = null;
@@ -49,6 +49,17 @@ export async function POST(request, { params }) {
     if (ids.some((i) => !validIds.has(i))) return NextResponse.json({ error: 'A ship method was not found.' }, { status: 422 });
     if (b.defaultId && !validIds.has(b.defaultId)) return NextResponse.json({ error: 'The default must be one of the selected methods.' }, { status: 422 });
 
+    // The supplier's own code for each method (used in its ship file): one per method, no repeats
+    const codes = {};
+    const seen = new Set();
+    for (const i of ids) {
+      const code = String(b.codes?.[i] ?? '').trim();
+      if (code.length > 30) return NextResponse.json({ error: 'A ship method code can be up to 30 characters.' }, { status: 422 });
+      if (code && seen.has(code.toLowerCase())) return NextResponse.json({ error: `The code "${code}" is used for more than one ship method.` }, { status: 422 });
+      if (code) seen.add(code.toLowerCase());
+      codes[i] = code || null;
+    }
+
     // Replace this supplier's list: take off the ones no longer selected, then save the rest (clear defaults first so only one is set)
     const { data: current } = await supabase.from('supplier_ship_methods').select('ship_method_id').eq('tenant_id', tenantId).eq('supplier_id', id);
     const drop = (current ?? []).map((r) => r.ship_method_id).filter((m) => !validIds.has(m));
@@ -58,7 +69,7 @@ export async function POST(request, { params }) {
     }
     await supabase.from('supplier_ship_methods').update({ is_default: false }).eq('supplier_id', id);
     if (ids.length) {
-      const rows = ids.map((m) => ({ tenant_id: tenantId, supplier_id: id, ship_method_id: m, is_default: m === b.defaultId }));
+      const rows = ids.map((m) => ({ tenant_id: tenantId, supplier_id: id, ship_method_id: m, is_default: m === b.defaultId, code: codes[m] }));
       const { error } = await supabase.from('supplier_ship_methods').upsert(rows, { onConflict: 'supplier_id,ship_method_id' });
       if (error) throw error;
     }

@@ -31,7 +31,7 @@ export function normalizeDate(v) {
 const LABEL_TO_FIELD = {
   'SSCC Case Number': 'supplier_carton_id', 'Lot Number': 'lot_number', 'Expire Date': 'expiration_date', 'Expiration Date': 'expiration_date',
   'Carton Tracking Number': 'carton_tracking', 'PRO/Tracking#': 'tracking_number', 'Packing Slip Number': 'packing_slip_number',
-  'Supplier Shipment Reference': 'supplier_reference', 'Ship Date': 'ship_date',
+  'Supplier Shipment Reference': 'supplier_reference', 'Ship Date': 'ship_date', 'Ship Method': 'ship_method_code',
 };
 
 /**
@@ -171,7 +171,7 @@ export async function buildImportPlan({ tenantId, supplierId, fileText, clientDa
   };
   const cartonOwner = new Map(); // carton ID -> group key (a carton can't be on two shipments)
   for (const [key, g] of groups) {
-    for (const f of ['tracking_number', 'supplier_reference', 'packing_slip_number']) {
+    for (const f of ['ship_method_code', 'tracking_number', 'supplier_reference', 'packing_slip_number']) {
       conflicts(g.rows, f, 'Must be the same on every row of this shipment.');
     }
     const some = g.rows.some((r) => r.v.supplier_carton_id), none = g.rows.some((r) => !r.v.supplier_carton_id);
@@ -231,7 +231,18 @@ export async function buildImportPlan({ tenantId, supplierId, fileText, clientDa
   const out = [], payloads = [];
   for (const g of groups.values()) {
     const first = g.rows[0].v;
-    const shipment = { today: resolveToday(clientDate), ship_date: g.date, tracking_number: first.tracking_number, supplier_reference: first.supplier_reference, packing_slip_number: first.packing_slip_number };
+    // Ship method: the supplier's code (or the method's name) from the file; blank = the supplier's default; no methods set up = typed as is
+    let shipMethod = '';
+    const methods = config.shipMethods ?? [];
+    const rawMethod = (first.ship_method_code ?? '').trim();
+    if (rawMethod) {
+      if (methods.length) {
+        const hit = methods.find((m) => low(m.code) === low(rawMethod)) ?? methods.find((m) => low(m.name) === low(rawMethod));
+        if (hit) shipMethod = hit.name;
+        else for (const r of g.rows) err(r, 'ship_method_code', `Ship Method Code "${rawMethod}" is not set up for your account.`);
+      } else shipMethod = rawMethod;
+    } else shipMethod = methods.find((m) => m.isDefault)?.name ?? '';
+    const shipment = { today: resolveToday(clientDate), ship_date: g.date, ship_method: shipMethod, tracking_number: first.tracking_number, supplier_reference: first.supplier_reference, packing_slip_number: first.packing_slip_number };
     const cartons = [...g.cartons.values()].map((c) => {
       const byLine = new Map();
       for (const r of c.rows) {
@@ -256,7 +267,7 @@ export async function buildImportPlan({ tenantId, supplierId, fileText, clientDa
     }
     const units = g.rows.reduce((t, r) => t + (r.qty ?? 0), 0);
     out.push({
-      poNumber: g.po.po_number, shipDate: g.date, tracking: first.tracking_number || null, reference: first.supplier_reference || null,
+      poNumber: g.po.po_number, shipDate: g.date, shipMethod: shipMethod || null, tracking: first.tracking_number || null, reference: first.supplier_reference || null,
       packingSlip: first.packing_slip_number || null, units,
       cartons: cartons.map((c, i) => ({
         no: i + 1, cartonId: c.supplier_carton_id || null, tracking: c.tracking_number || null,
