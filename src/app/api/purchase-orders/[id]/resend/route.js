@@ -16,13 +16,13 @@ export async function POST(request, { params }) {
     const { data: po } = await supabase
       .from('purchase_orders')
       .select('supplier_id, supplier:suppliers(id)')
-      .eq('id', id)
+      .eq('tenant_id', tenantId).eq('id', id)
       .single();
 
     const { data: recipients } = await supabase
       .from('supplier_transmission_recipients')
       .select('to_emails')
-      .eq('supplier_id', po?.supplier?.id ?? '')
+      .eq('tenant_id', tenantId).eq('supplier_id', po?.supplier?.id ?? '')
       .order('sort_order', { ascending: true });
 
     let toComment = '';

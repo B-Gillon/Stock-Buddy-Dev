@@ -76,12 +76,12 @@ export async function PATCH(request, { params }) {
     const { data: beforeHeader } = await supabase
       .from('purchase_orders')
       .select('po_date, expected_date, notes_internal, notes_supplier')
-      .eq('id', id)
+      .eq('tenant_id', tenantId).eq('id', id)
       .single();
     const { data: beforeLines } = await supabase
       .from('purchase_order_lines')
       .select('variant_id, sku, title, order_qty_units, unit_cost')
-      .eq('purchase_order_id', id);
+      .eq('tenant_id', tenantId).eq('purchase_order_id', id);
 
     const headerUpdate = {
       po_date:        header.po_date,
@@ -93,17 +93,17 @@ export async function PATCH(request, { params }) {
     if (SENT_STATUSES.includes(header.status) && header.released_at) headerUpdate.released_at = header.released_at;
     if (header.status === 'cancelled' && header.cancelled_at) headerUpdate.cancelled_at = header.cancelled_at;
 
-    const { error: poError } = await supabase.from('purchase_orders').update(headerUpdate).eq('id', id);
+    const { error: poError } = await supabase.from('purchase_orders').update(headerUpdate).eq('tenant_id', tenantId).eq('id', id);
     if (poError) throw poError;
 
     if (lines !== undefined) {
-      const { data: currentLines } = await supabase.from('purchase_order_lines').select('id, variant_id, received_qty_units').eq('purchase_order_id', id);
+      const { data: currentLines } = await supabase.from('purchase_order_lines').select('id, variant_id, received_qty_units').eq('tenant_id', tenantId).eq('purchase_order_id', id);
       const existingByVariant = new Map((currentLines ?? []).map((l) => [l.variant_id, l.id]));
       const incomingVariantIds = new Set((lines ?? []).map((l) => l.variant_id));
 
       const toDelete = (currentLines ?? []).filter((l) => !incomingVariantIds.has(l.variant_id));
       for (const line of toDelete) {
-        const { error } = await supabase.from('purchase_order_lines').delete().eq('id', line.id);
+        const { error } = await supabase.from('purchase_order_lines').delete().eq('tenant_id', tenantId).eq('id', line.id);
         if (error) throw error;
       }
 
@@ -124,7 +124,7 @@ export async function PATCH(request, { params }) {
           const existingLine = (currentLines ?? []).find((l) => l.id === existingId);
           const receivedQty = existingLine?.received_qty_units ?? 0;
           if (lineData.order_qty_units < receivedQty) lineData.order_qty_units = receivedQty;
-          const { error } = await supabase.from('purchase_order_lines').update(lineData).eq('id', existingId);
+          const { error } = await supabase.from('purchase_order_lines').update(lineData).eq('tenant_id', tenantId).eq('id', existingId);
           if (error) throw error;
         } else {
           const { error } = await supabase.from('purchase_order_lines').insert(lineData);
@@ -151,14 +151,14 @@ export async function DELETE(request, { params }) {
     await setTenantContext(supabase, tenantId);
     const { id } = await params;
 
-    const { data: po, error: fetchError } = await supabase.from('purchase_orders').select('id, status').eq('id', id).single();
+    const { data: po, error: fetchError } = await supabase.from('purchase_orders').select('id, status').eq('tenant_id', tenantId).eq('id', id).single();
     if (fetchError || !po) return NextResponse.json({ error: 'PO not found' }, { status: 404 });
     if (po.status !== 'draft') return NextResponse.json({ error: 'Only draft POs can be deleted' }, { status: 400 });
 
-    const { error: linesError } = await supabase.from('purchase_order_lines').delete().eq('purchase_order_id', id);
+    const { error: linesError } = await supabase.from('purchase_order_lines').delete().eq('tenant_id', tenantId).eq('purchase_order_id', id);
     if (linesError) throw linesError;
 
-    const { error: poError } = await supabase.from('purchase_orders').delete().eq('id', id);
+    const { error: poError } = await supabase.from('purchase_orders').delete().eq('tenant_id', tenantId).eq('id', id);
     if (poError) throw poError;
 
     return NextResponse.json({ success: true });

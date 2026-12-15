@@ -27,11 +27,11 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ success: true });
     }
     if (action === 'disable') {
-      await supabase.from('app_users').update({ status: 'disabled' }).eq('id', id);
+      await supabase.from('app_users').update({ status: 'disabled' }).eq('id', id).eq('tenant_id', tenantId);
       return NextResponse.json({ success: true });
     }
     if (action === 'enable') {
-      await supabase.from('app_users').update({ status: user.password_hash ? 'active' : 'invited', failed_attempts: 0, locked_until: null }).eq('id', id);
+      await supabase.from('app_users').update({ status: user.password_hash ? 'active' : 'invited', failed_attempts: 0, locked_until: null }).eq('id', id).eq('tenant_id', tenantId);
       return NextResponse.json({ success: true });
     }
     if (action === 'resend') {

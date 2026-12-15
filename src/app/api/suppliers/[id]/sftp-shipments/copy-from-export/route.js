@@ -13,7 +13,7 @@ export async function GET(request, { params }) {
     const { id } = await params;
     const { data: sup } = await supabase.from('suppliers').select('id').eq('id', id).eq('tenant_id', tenantId).maybeSingle();
     if (!sup) return NextResponse.json({ error: 'Supplier not found' }, { status: 404 });
-    const { data: src } = await supabase.from('supplier_transmission_settings').select('sftp_host, sftp_port, sftp_username, sftp_password_enc, sftp_private_key_enc').eq('supplier_id', id).maybeSingle();
+    const { data: src } = await supabase.from('supplier_transmission_settings').select('sftp_host, sftp_port, sftp_username, sftp_password_enc, sftp_private_key_enc').eq('tenant_id', tenantId).eq('supplier_id', id).maybeSingle();
     if (!src?.sftp_host || !src?.sftp_username || (!src.sftp_password_enc && !src.sftp_private_key_enc)) {
       return NextResponse.json({ error: 'SFTP Delivery is not set up for this supplier (Print/Export tab), so there is nothing to copy.' }, { status: 422 });
     }

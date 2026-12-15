@@ -19,7 +19,7 @@ export async function POST(request) {
     if (!header?.expected_date) return NextResponse.json({ error: 'Requested Ship Date is required' }, { status: 400 });
     if (!lines || lines.length === 0) return NextResponse.json({ error: 'At least one line item is required' }, { status: 400 });
 
-    const { data: settingsRows } = await supabase.from('settings').select('key, value').in('key', ['po_next_number', 'po_format']);
+    const { data: settingsRows } = await supabase.from('settings').select('key, value').eq('tenant_id', tenantId).in('key', ['po_next_number', 'po_format']);
     const settings = Object.fromEntries((settingsRows ?? []).map((r) => [r.key, r.value]));
     // No starting number saved yet: use the default, 00001. The number keeps its width (00001 -> 00002).
     const nextStr = /^\d+$/.test(String(settings.po_next_number ?? '')) && parseInt(settings.po_next_number, 10) > 0
@@ -70,7 +70,7 @@ export async function POST(request) {
 
     const { error: linesError } = await supabase.from('purchase_order_lines').insert(lineInserts);
     if (linesError) {
-      await supabase.from('purchase_orders').delete().eq('id', po.id);
+      await supabase.from('purchase_orders').delete().eq('tenant_id', tenantId).eq('id', po.id);
       throw new Error(`Failed to save line items: ${linesError.message}`);
     }
 
@@ -78,7 +78,7 @@ export async function POST(request) {
 
     await supabase.from('settings').upsert(
       { tenant_id: tenantId, key: 'po_next_number', value: String(poNextNumber + 1).padStart(numWidth, '0'), updated_at: new Date().toISOString() },
-      { onConflict: 'key' }
+      { onConflict: 'tenant_id,key' }
     );
 
     return NextResponse.json({ id: po.id, slug: po.po_number }, { status: 201 });

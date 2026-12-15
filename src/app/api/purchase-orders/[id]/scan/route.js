@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
     const sh = Array.isArray(c.shipment) ? c.shipment[0] : c.shipment;
     if (c.received_at) return NextResponse.json({ result: 'already_received', message: `Carton ${c.carton_no} of ${sh.shipment_number} was already received.` });
 
-    const { data: lines } = await supabase.from('shipment_lines').select('po_line_id, shipped_qty').eq('carton_id', c.id);
+    const { data: lines } = await supabase.from('shipment_lines').select('po_line_id, shipped_qty').eq('tenant_id', tenantId).eq('carton_id', c.id);
     return NextResponse.json({
       result: 'ok', sscc,
       carton: { id: c.id, cartonNo: c.carton_no, shipmentNumber: sh.shipment_number,

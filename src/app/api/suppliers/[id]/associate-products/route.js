@@ -20,7 +20,7 @@ export async function POST(request, { params }) {
     const { data: variants, error: variantError } = await supabase
       .from("variants")
       .select("id")
-      .in("product_id", product_ids);
+      .eq('tenant_id', tenantId).in("product_id", product_ids);
 
     if (variantError) throw variantError;
     if (!variants || variants.length === 0) {

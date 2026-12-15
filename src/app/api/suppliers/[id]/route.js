@@ -17,7 +17,7 @@ export async function PATCH(request, { params }) {
     const { error } = await supabase
       .from("suppliers")
       .update({ ...updateData, updated_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq('tenant_id', tenantId).eq("id", id);
 
     if (error) throw error;
     return NextResponse.json({ success: true }, { status: 200 });

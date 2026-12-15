@@ -55,7 +55,7 @@ export async function createShipment({ tenantId, supplierId, userName, poId, shi
   }
 
   // Quantities against what is left to ship
-  const { data: lines } = await supabase.from('purchase_order_lines').select('id, order_qty_units').eq('purchase_order_id', po.id);
+  const { data: lines } = await supabase.from('purchase_order_lines').select('id, order_qty_units').eq('tenant_id', tenantId).eq('purchase_order_id', po.id);
   const lineMap = new Map((lines ?? []).map((l) => [l.id, l]));
   const shipped = await shippedByLine([...lineMap.keys()]);
   const used = {};
@@ -90,14 +90,14 @@ export async function createShipment({ tenantId, supplierId, userName, poId, shi
     total_cartons: cartonsIn.length,
   };
 
-  const { count } = await supabase.from('shipments').select('id', { count: 'exact', head: true }).eq('po_id', po.id);
+  const { count } = await supabase.from('shipments').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('po_id', po.id);
   const number = `${po.po_number}-S${(count ?? 0) + 1}`;
   const { data: created, error } = await supabase.from('shipments').insert({ ...shipmentRow, shipment_number: number }).select('id').single();
   if (error) {
     console.error('[shipments] insert failed:', error);
     return { ok: false, error: 'Could not create the shipment. Please try again.', status: 500 };
   }
-  const rollback = () => supabase.from('shipments').delete().eq('id', created.id);
+  const rollback = () => supabase.from('shipments').delete().eq('tenant_id', tenantId).eq('id', created.id);
 
   const cartonRows = cartonsIn.map((c, i) => {
     const hasW = vc.weight.visible && numOrNull(c.weight) != null;
@@ -138,7 +138,7 @@ export async function createShipment({ tenantId, supplierId, userName, poId, shi
   const fullyShipped = [...lineMap.values()].every((l) => (after[l.id] ?? 0) >= (l.order_qty_units ?? 0));
   await supabase.from('purchase_orders')
     .update({ status: fullyShipped ? 'shipped' : 'partially_shipped' })
-    .eq('id', po.id).in('status', ['waiting_to_ship', 'partially_shipped']);
+    .eq('tenant_id', tenantId).eq('id', po.id).in('status', ['waiting_to_ship', 'partially_shipped']);
 
   const units = lineRows.reduce((t, r) => t + r.shipped_qty, 0);
   // The SFTP ship file pickup writes its own single History row instead

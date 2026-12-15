@@ -26,7 +26,7 @@ export async function GET(request) {
     tenantId = await getTenantId(request);
     await setTenantContext(supabase, tenantId);
 
-    const { data: settings } = await supabase.from('settings').select('key, value').in('key', ['pdf.contact_name', 'pdf.contact_email', 'pdf.contact_phone']);
+    const { data: settings } = await supabase.from('settings').select('key, value').eq('tenant_id', tenantId).in('key', ['pdf.contact_name', 'pdf.contact_email', 'pdf.contact_phone']);
     const settingsMap = Object.fromEntries((settings || []).map(r => [r.key, r.value || '']));
 
     const po = { ...SAMPLE_PO, contact_name: settingsMap['pdf.contact_name'] || '', contact_email: settingsMap['pdf.contact_email'] || '', contact_phone: settingsMap['pdf.contact_phone'] || '' };

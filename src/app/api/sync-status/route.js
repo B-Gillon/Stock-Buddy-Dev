@@ -10,7 +10,7 @@ export async function GET(request) {
     tenantId = await getTenantId(request);
     await setTenantContext(supabase, tenantId);
 
-    const { data, error } = await supabase.from("sync_status").select("sync_type, last_synced_at");
+    const { data, error } = await supabase.from("sync_status").select("sync_type, last_synced_at").eq("tenant_id", tenantId);
     if (error) throw error;
 
     return NextResponse.json(Object.fromEntries((data || []).map((r) => [r.sync_type, r.last_synced_at])));

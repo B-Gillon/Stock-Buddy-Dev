@@ -107,13 +107,13 @@ export async function buildImportPlan({ tenantId, supplierId, fileText, clientDa
     : { data: [] };
   const poByNum = new Map((pos ?? []).map((p) => [low(p.po_number), p]));
   const { data: lineRows } = (pos ?? []).length
-    ? await supabase.from('purchase_order_lines').select('id, purchase_order_id, sku, title, variant_id, supplier_variant_id, order_qty_units').in('purchase_order_id', pos.map((p) => p.id))
+    ? await supabase.from('purchase_order_lines').select('id, purchase_order_id, sku, title, variant_id, supplier_variant_id, order_qty_units').eq('tenant_id', tenantId).in('purchase_order_id', pos.map((p) => p.id))
     : { data: [] };
   const variantIds = [...new Set((lineRows ?? []).map((l) => l.variant_id).filter(Boolean))];
   const svIds = [...new Set((lineRows ?? []).map((l) => l.supplier_variant_id).filter(Boolean))];
   const [{ data: variants }, { data: svs }] = await Promise.all([
-    variantIds.length ? supabase.from('variants').select('id, barcode').in('id', variantIds) : { data: [] },
-    svIds.length ? supabase.from('supplier_variants').select('id, supplier_sku, supplier_barcode').in('id', svIds) : { data: [] },
+    variantIds.length ? supabase.from('variants').select('id, barcode').eq('tenant_id', tenantId).in('id', variantIds) : { data: [] },
+    svIds.length ? supabase.from('supplier_variants').select('id, supplier_sku, supplier_barcode').eq('tenant_id', tenantId).in('id', svIds) : { data: [] },
   ]);
   const vById = new Map((variants ?? []).map((x) => [x.id, x]));
   const svById = new Map((svs ?? []).map((x) => [x.id, x]));

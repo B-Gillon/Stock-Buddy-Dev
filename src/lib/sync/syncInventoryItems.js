@@ -29,7 +29,7 @@ export default async function syncInventoryItems(credentials = {}, tenantId) {
     const { error: upsertError } = await supabase
       .from("inventory_items")
       .upsert(processed.slice(i, i + 1000), {
-        onConflict:       "shopify_inventory_item_id",
+        onConflict:       "tenant_id,shopify_inventory_item_id",
         ignoreDuplicates: false,
       });
 

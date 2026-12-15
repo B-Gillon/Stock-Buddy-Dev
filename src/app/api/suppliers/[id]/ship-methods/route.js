@@ -64,10 +64,10 @@ export async function POST(request, { params }) {
     const { data: current } = await supabase.from('supplier_ship_methods').select('ship_method_id').eq('tenant_id', tenantId).eq('supplier_id', id);
     const drop = (current ?? []).map((r) => r.ship_method_id).filter((m) => !validIds.has(m));
     if (drop.length) {
-      const { error } = await supabase.from('supplier_ship_methods').delete().eq('supplier_id', id).in('ship_method_id', drop);
+      const { error } = await supabase.from('supplier_ship_methods').delete().eq('tenant_id', tenantId).eq('supplier_id', id).in('ship_method_id', drop);
       if (error) throw error;
     }
-    await supabase.from('supplier_ship_methods').update({ is_default: false }).eq('supplier_id', id);
+    await supabase.from('supplier_ship_methods').update({ is_default: false }).eq('tenant_id', tenantId).eq('supplier_id', id);
     if (ids.length) {
       const rows = ids.map((m) => ({ tenant_id: tenantId, supplier_id: id, ship_method_id: m, is_default: m === b.defaultId, code: codes[m] }));
       const { error } = await supabase.from('supplier_ship_methods').upsert(rows, { onConflict: 'supplier_id,ship_method_id' });

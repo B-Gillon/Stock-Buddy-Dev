@@ -44,7 +44,7 @@ export async function POST(request, { params }) {
     if (!(await assertSupplier(id, tenantId))) return NextResponse.json({ error: 'Supplier not found' }, { status: 404 });
     const b = await request.json();
 
-    const { data: existing } = await supabase.from('supplier_shipment_sftp_settings').select('*').eq('supplier_id', id).maybeSingle();
+    const { data: existing } = await supabase.from('supplier_shipment_sftp_settings').select('*').eq('tenant_id', tenantId).eq('supplier_id', id).maybeSingle();
 
     const host = String(b.sftp_host ?? '').trim();
     const port = Number(b.sftp_port) || 22;
@@ -78,7 +78,7 @@ export async function POST(request, { params }) {
     // "Copy from Export": take the secrets from SFTP Delivery on the server (they never go through the browser)
     let copiedFingerprint = null;
     if (b.copy_credentials) {
-      const { data: src } = await supabase.from('supplier_transmission_settings').select('*').eq('supplier_id', id).maybeSingle();
+      const { data: src } = await supabase.from('supplier_transmission_settings').select('*').eq('tenant_id', tenantId).eq('supplier_id', id).maybeSingle();
       if (!src?.sftp_host || (!src.sftp_password_enc && !src.sftp_private_key_enc)) {
         return NextResponse.json({ error: 'SFTP Delivery is not set up for this supplier, so there is nothing to copy.' }, { status: 422 });
       }

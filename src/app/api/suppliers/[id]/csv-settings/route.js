@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
     await setTenantContext(supabase, tenantId);
     const { id } = await params;
 
-    const { data, error } = await supabase.from('supplier_csv_settings').select('*').eq('supplier_id', id).single();
+    const { data, error } = await supabase.from('supplier_csv_settings').select('*').eq('tenant_id', tenantId).eq('supplier_id', id).single();
     if (error && error.code !== 'PGRST116') throw error;
     if (!data) return NextResponse.json({ use_global: true, settings: null });
 

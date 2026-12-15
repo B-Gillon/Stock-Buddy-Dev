@@ -11,7 +11,7 @@ export async function GET(request) {
     await setTenantContext(supabase, tenantId);
     const { searchParams } = new URL(request.url);
     const keysParam = searchParams.get('keys');
-    let query = supabase.from('settings').select('key, value');
+    let query = supabase.from('settings').select('key, value').eq('tenant_id', tenantId);
     if (keysParam) query = query.in('key', keysParam.split(',').map(k => k.trim()));
     const { data, error } = await query;
     if (error) throw error;
@@ -41,7 +41,7 @@ export async function POST(request) {
     const rows = Object.entries(body).map(([key, value]) => ({
       tenant_id: tenantId, key, value: value ?? '', updated_at: new Date().toISOString(),
     }));
-    const { error } = await supabase.from('settings').upsert(rows, { onConflict: 'key' });
+    const { error } = await supabase.from('settings').upsert(rows, { onConflict: 'tenant_id,key' });
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (err) {

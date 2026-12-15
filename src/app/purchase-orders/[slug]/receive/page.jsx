@@ -32,7 +32,7 @@ export default async function ReceivePOPage({ params }) {
         address1, address2, city, province, country, zip
       )
     `)
-    .eq("po_number", slug)
+    .eq('tenant_id', tenantId).eq("po_number", slug)
     .single();
 
   if (poError || !po) notFound();
@@ -58,7 +58,7 @@ export default async function ReceivePOPage({ params }) {
         option3
       )
     `)
-    .eq("purchase_order_id", po.id)
+    .eq('tenant_id', tenantId).eq("purchase_order_id", po.id)
     .order("line_no", { ascending: true });
 
   if (linesError) throw new Error(linesError.message);
@@ -70,7 +70,7 @@ export default async function ReceivePOPage({ params }) {
     const { data: invItems } = await supabase
       .from("inventory_items")
       .select("variant_id, shopify_inventory_item_id")
-      .in("variant_id", variantIds);
+      .eq('tenant_id', tenantId).in("variant_id", variantIds);
 
     (invItems ?? []).forEach((item) => {
       inventoryMap[item.variant_id] = item.shopify_inventory_item_id;

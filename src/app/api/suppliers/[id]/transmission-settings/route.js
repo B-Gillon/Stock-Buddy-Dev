@@ -59,7 +59,7 @@ export async function POST(request, { params }) {
     if (!naming.ok) return NextResponse.json({ error: naming.error }, { status: 422 });
 
     const { data: existing } = await supabase
-      .from('supplier_transmission_settings').select('*').eq('supplier_id', id).maybeSingle();
+      .from('supplier_transmission_settings').select('*').eq('tenant_id', tenantId).eq('supplier_id', id).maybeSingle();
 
     const row = {
       tenant_id: tenantId,

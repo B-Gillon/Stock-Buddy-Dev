@@ -23,7 +23,7 @@ export async function GET(request, { params }) {
     const { data } = await supabase
       .from('supplier_transmission_settings')
       .select('ack_required, ack_reminder_days, ack_reminder_cc')
-      .eq('supplier_id', id)
+      .eq('tenant_id', tenantId).eq('supplier_id', id)
       .maybeSingle();
     return NextResponse.json({
       settings: {

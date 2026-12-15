@@ -56,7 +56,7 @@ export default async function LabelsPage({ searchParams }) {
       .eq('id', shipmentId).eq('tenant_id', s.tenantId).eq('supplier_id', s.supplierId).maybeSingle();
     if (!sh) notFound();
     const { data: cartons } = await supabase.from('shipment_cartons').select('id, carton_no, sscc, supplier_carton_id')
-      .eq('shipment_id', sh.id).order('carton_no');
+      .eq('tenant_id', s.tenantId).eq('shipment_id', sh.id).order('carton_no');
     const le = await lotsByCarton((cartons ?? []).map((c) => c.id));
     labels = (cartons ?? []).filter((c) => codeOf(c)).map((c) => ({ code: codeOf(c), cartonNo: c.carton_no, lot: le.get(c.id)?.lot ?? null, exp: le.get(c.id)?.exp ?? null, total: sh.total_cartons, poId: sh.po_id, shipmentNumber: sh.shipment_number }));
   } else if (cartonParam) {
@@ -77,7 +77,7 @@ export default async function LabelsPage({ searchParams }) {
       .eq('tenant_id', s.tenantId).eq('supplier_id', s.supplierId).eq('sscc', String(ssccParam)).is('voided_at', null).maybeSingle();
     if (!r) notFound();
     let sh = null;
-    if (r.shipment_id) ({ data: sh } = await supabase.from('shipments').select('shipment_number, total_cartons').eq('id', r.shipment_id).maybeSingle());
+    if (r.shipment_id) ({ data: sh } = await supabase.from('shipments').select('shipment_number, total_cartons').eq('tenant_id', s.tenantId).eq('id', r.shipment_id).maybeSingle());
     // Saved carton: use its stored lot/expiry; not saved yet: use what the supplier just entered
     const { data: saved } = r.shipment_id ? await supabase.from('shipment_cartons').select('id').eq('tenant_id', s.tenantId).eq('sscc', r.sscc).maybeSingle() : { data: null };
     const savedLe = saved ? (await lotsByCarton([saved.id])).get(saved.id) : null;

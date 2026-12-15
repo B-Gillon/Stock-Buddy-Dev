@@ -34,8 +34,8 @@ export async function DELETE(request, { params }) {
 
   // Receiving activity: never delete
   if (carton.received_at) return bad('This carton has been received and can’t be deleted.', 409);
-  const { data: cartonLines } = await supabase.from('shipment_lines').select('po_line_id, shipped_qty').eq('carton_id', carton.id);
-  const { data: poLines } = await supabase.from('purchase_order_lines').select('id, sku, order_qty_units, received_qty_units').eq('purchase_order_id', po.id);
+  const { data: cartonLines } = await supabase.from('shipment_lines').select('po_line_id, shipped_qty').eq('tenant_id', tenantId).eq('carton_id', carton.id);
+  const { data: poLines } = await supabase.from('purchase_order_lines').select('id, sku, order_qty_units, received_qty_units').eq('tenant_id', tenantId).eq('purchase_order_id', po.id);
   const lineMap = new Map((poLines ?? []).map((l) => [l.id, l]));
   const shippedBefore = await shippedByLine([...lineMap.keys()]);
   const removed = {};
@@ -53,16 +53,16 @@ export async function DELETE(request, { params }) {
   if (carton.sscc) await supabase.from('supplier_ssccs').update({ voided_at: new Date().toISOString() }).eq('tenant_id', tenantId).eq('sscc', carton.sscc);
 
   // Renumber what is left (or remove the shipment if nothing is left)
-  const { data: left } = await supabase.from('shipment_cartons').select('id, carton_no').eq('shipment_id', shipment.id).order('carton_no', { ascending: true });
+  const { data: left } = await supabase.from('shipment_cartons').select('id, carton_no').eq('tenant_id', tenantId).eq('shipment_id', shipment.id).order('carton_no', { ascending: true });
   let shipmentDeleted = false;
   if (!(left ?? []).length) {
     await supabase.from('shipments').delete().eq('id', shipment.id).eq('tenant_id', tenantId);
     shipmentDeleted = true;
   } else {
     for (let i = 0; i < left.length; i++) {
-      if (left[i].carton_no !== i + 1) await supabase.from('shipment_cartons').update({ carton_no: i + 1 }).eq('id', left[i].id);
+      if (left[i].carton_no !== i + 1) await supabase.from('shipment_cartons').update({ carton_no: i + 1 }).eq('tenant_id', tenantId).eq('id', left[i].id);
     }
-    await supabase.from('shipments').update({ total_cartons: left.length }).eq('id', shipment.id);
+    await supabase.from('shipments').update({ total_cartons: left.length }).eq('tenant_id', tenantId).eq('id', shipment.id);
   }
 
   // PO status follows what is still shipped (a PO the retailer has started receiving keeps its receiving status)
@@ -71,7 +71,7 @@ export async function DELETE(request, { params }) {
   const fully = all.length > 0 && all.every((l) => (after[l.id] ?? 0) >= (l.order_qty_units ?? 0));
   const any = all.some((l) => (after[l.id] ?? 0) > 0);
   await supabase.from('purchase_orders').update({ status: fully ? 'shipped' : any ? 'partially_shipped' : 'waiting_to_ship' })
-    .eq('id', po.id).in('status', ['shipped', 'partially_shipped']);
+    .eq('tenant_id', tenantId).eq('id', po.id).in('status', ['shipped', 'partially_shipped']);
 
   await logPOActivity({ poId: po.id, tenantId, action: 'edited', userName: userLabel(user),
     comments: `Shipment ${shipment.shipment_number} carton ${carton.carton_no} deleted${shipmentDeleted ? ' (shipment removed, no cartons left)' : '; remaining cartons renumbered'}` });

@@ -37,7 +37,7 @@ export async function PATCH(request, { params }) {
   const { data, error } = await supabase
     .from("supplier_variants")
     .update(updates)
-    .eq("id", id)
+    .eq('tenant_id', tenantId).eq("id", id)
     .select()
     .single();
 

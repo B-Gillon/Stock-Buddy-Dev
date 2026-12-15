@@ -43,8 +43,8 @@ export default async function SupplierDashboard({ searchParams }) {
   const allPos = pos ?? [];
   const poIds = allPos.map((p) => p.id);
   const [{ data: lineData }, { data: shipData }] = poIds.length ? await Promise.all([
-    supabase.from('purchase_order_lines').select('id, purchase_order_id, order_qty_units').in('purchase_order_id', poIds),
-    supabase.from('shipments').select('po_id').in('po_id', poIds),
+    supabase.from('purchase_order_lines').select('id, purchase_order_id, order_qty_units').eq('tenant_id', s.tenantId).in('purchase_order_id', poIds),
+    supabase.from('shipments').select('po_id').eq('tenant_id', s.tenantId).in('po_id', poIds),
   ]) : [{ data: [] }, { data: [] }];
   const shippedQty = await shippedByLine((lineData ?? []).map((l) => l.id));
   const unshippedByPo = new Map();
@@ -67,7 +67,7 @@ export default async function SupplierDashboard({ searchParams }) {
 
   const pendingIds = list.filter((p) => p.status === 'pending_acknowledgement').map((p) => p.id);
   const { data: acks } = pendingIds.length
-    ? await supabase.from('po_acknowledgements').select('po_id, requested_at').in('po_id', pendingIds).eq('status', 'pending')
+    ? await supabase.from('po_acknowledgements').select('po_id, requested_at').eq('tenant_id', s.tenantId).in('po_id', pendingIds).eq('status', 'pending')
     : { data: [] };
   const askedAt = new Map((acks ?? []).map((a) => [a.po_id, a.requested_at]));
   const notAck = pendingIds.length;

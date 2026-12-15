@@ -11,7 +11,7 @@ export async function GET(request, { params }) {
     await setTenantContext(supabase, tenantId);
     const { id } = await params;
 
-    const { data, error } = await supabase.from("suppliers").select("currency").eq("id", id).single();
+    const { data, error } = await supabase.from("suppliers").select("currency").eq('tenant_id', tenantId).eq("id", id).single();
     if (error) throw error;
     return NextResponse.json({ currency: data?.currency ?? "USD" });
   } catch (err) {

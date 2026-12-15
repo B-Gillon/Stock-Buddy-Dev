@@ -28,7 +28,7 @@ export async function ensureAckRequest({ poId, tenantId, supplierId, recipientEm
     const { data: open } = await supabase
       .from('po_acknowledgements')
       .select('*')
-      .eq('po_id', poId)
+      .eq('tenant_id', tenantId).eq('po_id', poId)
       .eq('status', 'pending')
       .maybeSingle();
 
@@ -37,7 +37,7 @@ export async function ensureAckRequest({ poId, tenantId, supplierId, recipientEm
       const { data } = await supabase
         .from('po_acknowledgements')
         .update({ recipient_emails: recipients, reminder_cc: settings?.ack_reminder_cc || null })
-        .eq('id', open.id)
+        .eq('tenant_id', tenantId).eq('id', open.id)
         .select('*')
         .single();
       return { ...(data ?? open), created: false };
@@ -100,7 +100,7 @@ export async function loadAckForToken(token) {
   const { data: lines } = await supabase
     .from('purchase_order_lines')
     .select('line_no, sku, title, order_qty_units, unit_cost, extended_cost')
-    .eq('purchase_order_id', po.id)
+    .eq('tenant_id', po.tenant_id).eq('purchase_order_id', po.id)
     .order('line_no', { ascending: true });
 
   const supplier = Array.isArray(po.supplier) ? po.supplier[0] : po.supplier;
@@ -173,7 +173,7 @@ export async function submitAck({ token, name, shipDate, stamp, website, ip, use
   if (!ack) return { ok: false, code: 'invalid', error: 'This link is not valid.' };
   if (ack.status === 'acknowledged') return { ok: false, code: 'already', error: 'This order has already been acknowledged.' };
 
-  const { data: po } = await supabase.from('purchase_orders').select('status').eq('id', ack.po_id).single();
+  const { data: po } = await supabase.from('purchase_orders').select('status').eq('tenant_id', ack.tenant_id).eq('id', ack.po_id).single();
   if (ack.status === 'cancelled' || po?.status === 'cancelled') {
     return { ok: false, code: 'cancelled', error: 'This purchase order has been cancelled.' };
   }
@@ -189,7 +189,7 @@ export async function submitAck({ token, name, shipDate, stamp, website, ip, use
       ack_user_agent: String(userAgent ?? '').slice(0, 300) || null,
       reminder_due_at: null,
     })
-    .eq('id', ackId)
+    .eq('tenant_id', ack.tenant_id).eq('id', ackId)
     .eq('status', 'pending')
     .select('id')
     .maybeSingle();
@@ -202,11 +202,11 @@ export async function submitAck({ token, name, shipDate, stamp, website, ip, use
 
   // The supplier's expected ship date is kept on the PO; acknowledging moves it on to Waiting to Ship
   if (ship) {
-    await supabase.from('purchase_orders').update({ expected_ship_date: ship }).eq('id', ack.po_id);
+    await supabase.from('purchase_orders').update({ expected_ship_date: ship }).eq('tenant_id', ack.tenant_id).eq('id', ack.po_id);
   }
   await supabase.from('purchase_orders')
     .update({ status: 'waiting_to_ship' })
-    .eq('id', ack.po_id).eq('status', 'pending_acknowledgement');
+    .eq('tenant_id', ack.tenant_id).eq('id', ack.po_id).eq('status', 'pending_acknowledgement');
 
   await logPOActivity({
     poId: ack.po_id,
@@ -264,7 +264,7 @@ export async function sendDueReminders() {
       const { data: po } = await supabase
         .from('purchase_orders')
         .select('po_number, status, supplier:suppliers ( supplier_name )')
-        .eq('id', ack.po_id).single();
+        .eq('tenant_id', ack.tenant_id).eq('id', ack.po_id).single();
 
       if (!po || po.status === 'cancelled' || po.status === 'received') {
         await supabase.from('po_acknowledgements')
@@ -355,7 +355,7 @@ export async function submitAckFromPortal({ poId, tenantId, supplierId, userName
       expected_ship_date: ship,
       reminder_due_at: null,
     })
-    .eq('po_id', poId).eq('status', 'pending')
+    .eq('tenant_id', tenantId).eq('po_id', poId).eq('status', 'pending')
     .select('id').maybeSingle();
   if (error) {
     console.error('[submitAckFromPortal] update failed:', error);
@@ -363,9 +363,9 @@ export async function submitAckFromPortal({ poId, tenantId, supplierId, userName
   }
   if (!updated) return { ok: false, code: 'already', error: 'This order has already been acknowledged.' };
 
-  if (ship) await supabase.from('purchase_orders').update({ expected_ship_date: ship }).eq('id', poId);
+  if (ship) await supabase.from('purchase_orders').update({ expected_ship_date: ship }).eq('tenant_id', tenantId).eq('id', poId);
   await supabase.from('purchase_orders').update({ status: 'waiting_to_ship' })
-    .eq('id', poId).eq('status', 'pending_acknowledgement');
+    .eq('tenant_id', tenantId).eq('id', poId).eq('status', 'pending_acknowledgement');
   await logPOActivity({
     poId, tenantId, action: 'acknowledged', userName,
     comments: `Acknowledged by ${userName} in the supplier portal${ship ? `; expected ship date ${fmtDate(ship)}` : ''}`,

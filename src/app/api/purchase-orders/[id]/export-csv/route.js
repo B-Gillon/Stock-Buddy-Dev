@@ -16,14 +16,14 @@ export async function GET(request, { params }) {
     const { data: po, error: poError } = await supabase
       .from('purchase_orders')
       .select(`id, po_number, po_date, expected_date, notes_supplier, supplier:suppliers(id, supplier_name, supplier_number), location:locations(name, address1, address2, city, province, zip, country)`)
-      .eq('id', id).single();
+      .eq('tenant_id', tenantId).eq('id', id).single();
 
     if (poError || !po) return NextResponse.json({ error: 'PO not found' }, { status: 404 });
 
     const { data: lines, error: linesError } = await supabase
       .from('purchase_order_lines')
       .select(`line_no, sku, title, order_qty_units, unit_cost, extended_cost, supplier_variant:supplier_variants(supplier_sku, supplier_barcode)`)
-      .eq('purchase_order_id', id).order('line_no', { ascending: true });
+      .eq('tenant_id', tenantId).eq('purchase_order_id', id).order('line_no', { ascending: true });
 
     if (linesError) throw linesError;
 

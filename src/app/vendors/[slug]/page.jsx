@@ -24,7 +24,8 @@ export default async function VendorDetailPage({ params }) {
 
   const { data: vendors } = await supabase
     .from("vendors")
-    .select("id, name");
+    .select("id, name")
+    .eq("tenant_id", tenantId);
 
   const vendor = (vendors ?? []).find((v) => toSlug(v.name) === slug);
   if (!vendor) notFound();

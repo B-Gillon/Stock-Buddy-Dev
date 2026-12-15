@@ -20,7 +20,8 @@ export async function getStoreSettings(tenantId) {
 
   const { data, error } = await supabase
     .from("settings")
-    .select("key, value");
+    .select("key, value")
+    .eq('tenant_id', tenantId).eq("tenant_id", tenantId);
 
 if (error) {
   console.error("getStoreSettings error:", error);

@@ -10,7 +10,7 @@ export async function loadErrors(tenantId, limit = 200) {
 
   // The supplier is in the context directly (ship file pickup) or through the PO (release)
   const poIds = [...new Set(rows.map((r) => r.context?.poId).filter(Boolean))];
-  const { data: pos } = poIds.length ? await supabase.from('purchase_orders').select('id, supplier_id').in('id', poIds) : { data: [] };
+  const { data: pos } = poIds.length ? await supabase.from('purchase_orders').select('id, supplier_id').eq('tenant_id', tenantId).in('id', poIds) : { data: [] };
   const supplierOfPo = new Map((pos ?? []).map((p) => [p.id, p.supplier_id]));
   const supplierIds = [...new Set(rows.map((r) => r.context?.supplierId ?? supplierOfPo.get(r.context?.poId)).filter(Boolean))];
   const { data: sups } = supplierIds.length ? await supabase.from('suppliers').select('id, supplier_name, supplier_number').eq('tenant_id', tenantId).in('id', supplierIds) : { data: [] };

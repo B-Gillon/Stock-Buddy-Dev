@@ -43,7 +43,7 @@ export async function POST(request, { params }) {
 
     // Nothing can be received until the supplier has shipped it: per line, received can't pass shipped
     const { data: poLines } = await supabase.from("purchase_order_lines")
-      .select("id, sku, title, received_qty_units").eq("purchase_order_id", poId);
+      .select("id, sku, title, received_qty_units").eq('tenant_id', tenantId).eq("purchase_order_id", poId);
     const lineById = new Map((poLines ?? []).map((l) => [l.id, l]));
     const shipped = await shippedByLine([...lineById.keys()]);
     for (const { lineId, qtyToReceive } of lines) {

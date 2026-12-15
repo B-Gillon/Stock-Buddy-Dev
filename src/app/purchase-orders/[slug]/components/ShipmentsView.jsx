@@ -25,14 +25,14 @@ function Item({ label, children }) {
 }
 
 export default async function ShipmentsView({ poId, lines, status, currency, tenantId, supplierId }) {
-  const { data: shipments } = await supabase.from("shipments").select("*").eq("po_id", poId).order("created_at", { ascending: true });
+  const { data: shipments } = await supabase.from("shipments").select("*").eq('tenant_id', tenantId).eq("po_id", poId).order("created_at", { ascending: true });
   const { data: methodRows } = await supabase.from("ship_methods").select("name, tracking_url").eq("tenant_id", tenantId);
   const trackingUrls = new Map((methodRows ?? []).map((m) => [m.name, m.tracking_url]));
   const ids = (shipments ?? []).map((s) => s.id);
   const [{ data: cartons }, { data: items }] = ids.length
     ? await Promise.all([
-        supabase.from("shipment_cartons").select("*").in("shipment_id", ids).order("carton_no", { ascending: true }),
-        supabase.from("shipment_lines").select("shipment_id, carton_id, po_line_id, shipped_qty, lot_number, expiration_date").in("shipment_id", ids),
+        supabase.from("shipment_cartons").select("*").eq('tenant_id', tenantId).in("shipment_id", ids).order("carton_no", { ascending: true }),
+        supabase.from("shipment_lines").select("shipment_id, carton_id, po_line_id, shipped_qty, lot_number, expiration_date").eq('tenant_id', tenantId).in("shipment_id", ids),
       ])
     : [{ data: [] }, { data: [] }];
 

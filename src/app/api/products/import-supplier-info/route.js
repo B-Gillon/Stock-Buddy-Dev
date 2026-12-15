@@ -28,7 +28,7 @@ export async function POST(request) {
       const { variant_id, fields } = row;
       if (!variant_id) { errors.push({ variant_id, error: "Missing variant_id." }); continue; }
 
-      const { data: variant, error: variantError } = await supabase.from("variants").select("id").eq("shopify_variant_id", String(variant_id)).single();
+      const { data: variant, error: variantError } = await supabase.from("variants").select("id").eq('tenant_id', tenantId).eq("shopify_variant_id", String(variant_id)).single();
       if (variantError || !variant) { errors.push({ variant_id, error: "Variant not found." }); continue; }
 
       const updateData = {};

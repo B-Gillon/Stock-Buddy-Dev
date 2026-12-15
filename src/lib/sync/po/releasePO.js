@@ -82,7 +82,7 @@ export async function releasePO({ supabase, poId, tenantId }) {
     await supabase
       .from("purchase_orders")
       .update({ shopify_synced_at: new Date().toISOString(), shopify_sync_error: null })
-      .eq("id", poId);
+      .eq('tenant_id', tenantId).eq("id", poId);
   } catch (shopifyErr) {
     // Roll back status to draft so the user can retry
     await supabase
@@ -93,7 +93,7 @@ export async function releasePO({ supabase, poId, tenantId }) {
         shopify_sync_error: shopifyErr.message,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", poId);
+      .eq('tenant_id', tenantId).eq("id", poId);
 
     throw shopifyErr;
   }
@@ -102,7 +102,7 @@ export async function releasePO({ supabase, poId, tenantId }) {
   const { data: updatedPO } = await supabase
     .from("purchase_orders")
     .select("*")
-    .eq("id", poId)
+    .eq('tenant_id', tenantId).eq("id", poId)
     .single();
 
   return { po: updatedPO, lines: enrichedLines };

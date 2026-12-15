@@ -41,19 +41,19 @@ export default async function OrderPage({ params, searchParams }) {
   const { data: rows } = await supabase
     .from('purchase_order_lines')
     .select('id, line_no, sku, title, order_qty_units, received_qty_units, unit_cost, extended_cost, supplier_variant_id, variant:variants!variant_id ( display_title, image_src, barcode )')
-    .eq('purchase_order_id', po.id).order('line_no', { ascending: true });
+    .eq('tenant_id', s.tenantId).eq('purchase_order_id', po.id).order('line_no', { ascending: true });
   const shipConfig = await loadShipmentConfig(s.tenantId, s.supplierId);
   const labelSettings = await loadLabelSettings(s.tenantId, s.supplierId);
   const { data: shipRows } = await supabase.from('shipments')
     .select('id, shipment_number, ship_date, total_cartons, shipment_cartons ( id, carton_no, supplier_carton_id, sscc, tracking_number, weight, weight_unit, length, width, height, dim_unit, pallet_id, lot_number, expiration_date, received_at )')
     .eq('po_id', po.id).eq('tenant_id', s.tenantId).eq('supplier_id', s.supplierId).order('created_at', { ascending: true });
   const { data: shipLineRows } = (shipRows ?? []).length
-    ? await supabase.from('shipment_lines').select('carton_id, po_line_id, shipped_qty, lot_number, expiration_date').in('shipment_id', shipRows.map((r) => r.id))
+    ? await supabase.from('shipment_lines').select('carton_id, po_line_id, shipped_qty, lot_number, expiration_date').eq('tenant_id', s.tenantId).in('shipment_id', shipRows.map((r) => r.id))
     : { data: [] };
   const shipped = await shippedByLine((rows ?? []).map((r) => r.id));
   const svIds = [...new Set((rows ?? []).map((r) => r.supplier_variant_id).filter(Boolean))];
   const { data: svs } = svIds.length
-    ? await supabase.from('supplier_variants').select('id, supplier_sku, supplier_barcode').in('id', svIds)
+    ? await supabase.from('supplier_variants').select('id, supplier_sku, supplier_barcode').eq('tenant_id', s.tenantId).in('id', svIds)
     : { data: [] };
   const svById = new Map((svs ?? []).map((v) => [v.id, v]));
   const { data: me } = await supabase.from('app_users').select('ui_prefs').eq('id', s.userId).maybeSingle();

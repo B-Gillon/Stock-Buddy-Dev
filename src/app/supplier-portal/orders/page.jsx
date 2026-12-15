@@ -22,7 +22,7 @@ export default async function OrdersPage() {
     .order('po_date', { ascending: false }).limit(300);
   // Any shipping activity takes a PO off this list
   const ids = (data ?? []).map((p) => p.id);
-  const { data: shp } = ids.length ? await supabase.from('shipments').select('po_id').in('po_id', ids) : { data: [] };
+  const { data: shp } = ids.length ? await supabase.from('shipments').select('po_id').eq('tenant_id', s.tenantId).in('po_id', ids) : { data: [] };
   const hasShipment = new Set((shp ?? []).map((x) => x.po_id));
   const rows = (data ?? []).filter((p) => !hasShipment.has(p.id));
 

@@ -26,12 +26,12 @@ export async function insertRows(table, rows, tenantId) {
 
   let conflictColumn;
   switch (table) {
-    case "products":         conflictColumn = "shopify_product_id";            break;
-    case "variants":         conflictColumn = "shopify_variant_id";            break;
-    case "locations":        conflictColumn = "shopify_location_id";           break;
-    case "inventory_items":  conflictColumn = "shopify_inventory_item_id";     break;
+    case "products":         conflictColumn = "tenant_id,shopify_product_id";     break;
+    case "variants":         conflictColumn = "tenant_id,shopify_variant_id";     break;
+    case "locations":        conflictColumn = "tenant_id,shopify_location_id";    break;
+    case "inventory_items":  conflictColumn = "tenant_id,shopify_inventory_item_id"; break;
     case "inventory_levels": conflictColumn = "inventory_item_id,location_id"; break;
-    case "vendors":          conflictColumn = "name";                          break;
+    case "vendors":          conflictColumn = "name,tenant_id";                  break;
     default:                 conflictColumn = "id";
   }
 

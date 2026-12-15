@@ -42,7 +42,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
     const { data: supplierCsvData } = await supabase
       .from('supplier_csv_settings')
       .select('*')
-      .eq('supplier_id', po.supplier.id)
+      .eq('tenant_id', po.tenant_id).eq('supplier_id', po.supplier.id)
       .single();
 
     if (supplierCsvData && !supplierCsvData.use_global) {
@@ -69,6 +69,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
       const { data: globalRows } = await supabase
         .from('settings')
         .select('key, value')
+        .eq('tenant_id', po.tenant_id)
         .like('key', 'csv_export.%');
 
       if (globalRows && globalRows.length > 0) {
@@ -87,7 +88,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
   const { data: recipients } = await supabase
     .from('supplier_transmission_recipients')
     .select('label, to_emails, cc_emails, bcc_emails, send_pdf, send_csv')
-    .eq('supplier_id', po.supplier.id)
+    .eq('tenant_id', po.tenant_id).eq('supplier_id', po.supplier.id)
     .order('sort_order', { ascending: true });
 
   const hasRecipients = recipients && recipients.length > 0;
@@ -161,7 +162,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
         products ( tags )
       )
     `)
-    .eq('purchase_order_id', poId)
+    .eq('tenant_id', po.tenant_id).eq('purchase_order_id', poId)
     .order('line_no', { ascending: true });
 
   if (linesError) {
@@ -177,7 +178,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
     const { data: bins } = await supabase
       .from('variant_location_bins')
       .select('variant_id, bin_location')
-      .eq('location_id', po.ship_to_location_id)
+      .eq('tenant_id', po.tenant_id).eq('location_id', po.ship_to_location_id)
       .in('variant_id', variantIds);
     for (const b of bins ?? []) {
       binLocationMap[b.variant_id] = b.bin_location;
@@ -196,7 +197,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
     const { data: invItems } = await supabase
       .from('inventory_items')
       .select('id, variant_id')
-      .in('variant_id', variantIds);
+      .eq('tenant_id', po.tenant_id).in('variant_id', variantIds);
 
     const invItemIds = (invItems ?? []).map((i) => i.id);
     const variantByInvItem = {};
@@ -206,7 +207,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
       const { data: allLevels } = await supabase
         .from('inventory_levels')
         .select('inventory_item_id, available')
-        .in('inventory_item_id', invItemIds);
+        .eq('tenant_id', po.tenant_id).in('inventory_item_id', invItemIds);
 
       for (const level of allLevels ?? []) {
         const vid = variantByInvItem[level.inventory_item_id];
@@ -217,7 +218,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
         const { data: shipToLevels } = await supabase
           .from('inventory_levels')
           .select('inventory_item_id, available')
-          .eq('location_id', po.ship_to_location_id)
+          .eq('tenant_id', po.tenant_id).eq('location_id', po.ship_to_location_id)
           .in('inventory_item_id', invItemIds);
 
         for (const level of shipToLevels ?? []) {
@@ -403,7 +404,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
   if (hasEmailTarget && !emailError) {
     await supabase.from('purchase_orders')
       .update({ supplier_retrieved_at: new Date().toISOString(), supplier_retrieved_by: 'Email' })
-      .eq('id', po.id).is('supplier_retrieved_at', null);
+      .eq('tenant_id', po.tenant_id).eq('id', po.id).is('supplier_retrieved_at', null);
   }
 
   // ── SFTP delivery (independent of email: one failing does not stop the other) ──

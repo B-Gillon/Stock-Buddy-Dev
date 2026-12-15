@@ -50,7 +50,7 @@ export async function POST(request, { params }) {
     const { error: updateError } = await supabase
       .from("purchase_orders")
       .update({ status: "waiting_to_ship", released_at: new Date().toISOString() })
-      .eq("id", poId);
+      .eq('tenant_id', tenantId).eq("id", poId);
 
     if (updateError) {
       await logError({ source: "releasePO/dbUpdate", error: updateError, tenantId, context: { poId } });
@@ -65,7 +65,7 @@ export async function POST(request, { params }) {
       await supabase
         .from("purchase_orders")
         .update({ status: "draft", released_at: null })
-        .eq("id", poId);
+        .eq('tenant_id', tenantId).eq("id", poId);
       return NextResponse.json({ success: false, error: "Shopify sync failed — PO rolled back to draft" }, { status: 500 });
     }
 
@@ -79,7 +79,7 @@ export async function POST(request, { params }) {
 
         // Supplier must acknowledge → hold in Pending Acknowledgement until they do
         if (emailResult.ackRequested) {
-          await supabase.from("purchase_orders").update({ status: "pending_acknowledgement" }).eq("id", poId);
+          await supabase.from("purchase_orders").update({ status: "pending_acknowledgement" }).eq('tenant_id', tenantId).eq("id", poId);
         }
 
         await logPOActivity({
@@ -97,7 +97,7 @@ export async function POST(request, { params }) {
         }
 
         if (!emailResult.success) {
-          const { data: skuRows } = await supabase.from("purchase_order_lines").select("sku").eq("purchase_order_id", poId);
+          const { data: skuRows } = await supabase.from("purchase_order_lines").select("sku").eq('tenant_id', tenantId).eq("purchase_order_id", poId);
           const skus = [...new Set((skuRows ?? []).map((r) => r.sku).filter(Boolean))].join(", ");
           const sftpFailed = emailResult.sftp?.files?.filter((f) => !f.ok).map((f) => `${f.type.toUpperCase()}: ${f.error}`) ?? [];
           await sendAlert({

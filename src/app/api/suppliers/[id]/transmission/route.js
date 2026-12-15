@@ -42,7 +42,7 @@ export async function POST(request, { params }) {
       const { data: delivery } = await supabase
         .from("supplier_transmission_settings")
         .select("sftp_enabled")
-        .eq("supplier_id", supplierId)
+        .eq('tenant_id', tenantId).eq("supplier_id", supplierId)
         .maybeSingle();
       if (!delivery?.sftp_enabled) {
         return NextResponse.json({ error: "At least one record with a To email address is required (or turn on SFTP delivery)." }, { status: 422 });

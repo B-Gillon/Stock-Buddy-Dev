@@ -17,14 +17,14 @@ export async function GET(request, { params }) {
     const { data: po, error: poError } = await supabase
       .from('purchase_orders')
       .select(`id, po_number, po_date, expected_date, status, notes_supplier, supplier:suppliers(id, supplier_name, supplier_number), location:locations(name, address1, address2, city, province, zip, country)`)
-      .eq('id', id).single();
+      .eq('tenant_id', tenantId).eq('id', id).single();
 
     if (poError || !po) return NextResponse.json({ error: 'PO not found' }, { status: 404 });
 
     const { data: lineRows, error: linesError } = await supabase
       .from('purchase_order_lines')
       .select(`line_no, sku, title, order_qty_units, unit_cost, extended_cost, supplier_variant:supplier_variants!purchase_order_lines_supplier_variant_id_fkey(supplier_sku), variant:variants!purchase_order_lines_variant_id_fkey(barcode)`)
-      .eq('purchase_order_id', id).order('line_no', { ascending: true });
+      .eq('tenant_id', tenantId).eq('purchase_order_id', id).order('line_no', { ascending: true });
 
     if (linesError) throw linesError;
 
@@ -34,7 +34,7 @@ export async function GET(request, { params }) {
       return { ...l, supplier_sku: sv?.supplier_sku || '', supplier_barcode: v?.barcode || '' };
     });
 
-    const { data: settingsRows } = await supabase.from('settings').select('key, value').in('key', ['pdf.contact_name', 'pdf.contact_email', 'pdf.contact_phone']);
+    const { data: settingsRows } = await supabase.from('settings').select('key, value').eq('tenant_id', tenantId).in('key', ['pdf.contact_name', 'pdf.contact_email', 'pdf.contact_phone']);
     const settings = Object.fromEntries((settingsRows || []).map(r => [r.key, r.value || '']));
 
     const pdfBuffer = await generatePOPdf({
