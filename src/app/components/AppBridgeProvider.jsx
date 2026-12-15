@@ -117,6 +117,7 @@ export default function AppBridgeProvider({ children }) {
           console.warn("[AppBridge] Token exchange failed:", data.error);
         } else {
           console.log("[AppBridge] Token exchange successful.");
+          window.dispatchEvent(new Event("sb-store-ready")); // a first-time store's page can now load its data
         }
       } catch (err) {
         console.warn("[AppBridge] Token exchange error:", err.message);

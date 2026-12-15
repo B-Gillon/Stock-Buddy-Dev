@@ -9,12 +9,20 @@ import { headers } from "next/headers";
 import { supabase } from "@/lib/supabaseClient";
 import { getTenantIdFromHeaders } from "@/lib/tenants";
 import ClientDashboard from "./components/ClientDashboard";
+import StoreSettingUp from "@/app/components/StoreSettingUp";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const headersList = await headers();
-  const tenantId = await getTenantIdFromHeaders(headersList);
+  let tenantId;
+  try {
+    tenantId = await getTenantIdFromHeaders(headersList);
+  } catch (err) {
+    // A store opening the app for the first time is registered by the browser a moment after this page loads
+    if (String(err.message).startsWith("Tenant not found")) return <StoreSettingUp />;
+    throw err;
+  }
 
   // ── Card 1: Low Stock ──────────────────────────────────────────────────────
   const { data: inventoryLevels } = await supabase
