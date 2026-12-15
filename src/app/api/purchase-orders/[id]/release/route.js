@@ -20,6 +20,7 @@ import { logPOActivity } from "@/lib/logPOActivity";
 import { logSftpUpload } from "@/lib/sftp";
 import { logError } from "@/lib/logError";
 import { sendAlert } from "@/lib/alerts";
+import { supplierCanReceivePO, NO_DELIVERY_MESSAGE } from "@/lib/poDelivery";
 
 // The supplier delivery (PDF, email, SFTP) runs after the response, so give it room to finish
 export const maxDuration = 60;
@@ -45,6 +46,10 @@ export async function POST(request, { params }) {
         { success: false, error: `PO cannot be released from status: ${po.status}` },
         { status: 400 }
       );
+    }
+
+    if (!(await supplierCanReceivePO(tenantId, po.supplier_id))) {
+      return NextResponse.json({ success: false, code: "no_delivery_method", error: NO_DELIVERY_MESSAGE }, { status: 422 });
     }
 
     const { error: updateError } = await supabase

@@ -92,16 +92,28 @@ export default function PODetailActions({ po, slug, view = "details", hasReceiva
   const router = useRouter();
   const { toast, showToast } = useToast();
   const [showReleaseModal, setShowReleaseModal] = useState(false);
+  const [noDeliveryMsg,    setNoDeliveryMsg]    = useState(null);
   const [showCancelModal,  setShowCancelModal]  = useState(false);
   const [isReleasing,      setIsReleasing]      = useState(false);
   const [isCancelling,     setIsCancelling]     = useState(false);
   const [isResending,      setIsResending]      = useState(false);
+
+  // Before the confirm box: a PO can't be released if its supplier has no way to be sent it
+  const startRelease = async () => {
+    try {
+      const res  = await fetch(`/api/purchase-orders/${po.id}/release-check`);
+      const data = await res.json();
+      if (data.code === "no_delivery_method") { setNoDeliveryMsg(data.error); return; }
+    } catch { /* the release itself checks again */ }
+    setShowReleaseModal(true);
+  };
 
   const handleRelease = async () => {
     setIsReleasing(true);
     try {
       const res  = await fetch(`/api/purchase-orders/${po.id}/release`, { method: "POST" });
       const data = await res.json();
+      if (data.code === "no_delivery_method") { setShowReleaseModal(false); setNoDeliveryMsg(data.error); return; }
       if (!res.ok || !data.success) throw new Error(data.error ?? "Release failed.");
       setShowReleaseModal(false);
       showToast("PO Released.", "info");
@@ -162,6 +174,15 @@ export default function PODetailActions({ po, slug, view = "details", hasReceiva
         po={po}
         isReleasing={isReleasing}
       />
+      {noDeliveryMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+            <h2 className="text-base font-semibold text-gray-900">Can’t release this PO</h2>
+            <p className="mt-2 text-sm text-gray-700">{noDeliveryMsg}</p>
+            <div className="mt-4 flex justify-end"><Button onClick={() => setNoDeliveryMsg(null)}>OK</Button></div>
+          </div>
+        </div>
+      )}
       <CancelConfirmModal
         isOpen={showCancelModal}
         onClose={() => setShowCancelModal(false)}
@@ -176,7 +197,7 @@ export default function PODetailActions({ po, slug, view = "details", hasReceiva
         {canCancel  && <Button variant="secondary" onClick={() => setShowCancelModal(true)}>Cancel PO</Button>}
         {canEdit    && <Button variant="secondary" onClick={() => router.push(`/purchase-orders/${slug}/edit`)}>Edit</Button>}
         {canResend  && <Button variant="secondary" onClick={handleResend} disabled={isResending}>{isResending ? "Sending…" : "Resend PO"}</Button>}
-        {canRelease && <Button onClick={() => setShowReleaseModal(true)}>Release PO</Button>}
+        {canRelease && <Button onClick={startRelease}>Release PO</Button>}
         {canReceive && <Button onClick={() => router.push(`/purchase-orders/${slug}/receive`)}>Receive Items</Button>}
         {canPutaway && <Button onClick={() => router.push(`/purchase-orders/${slug}/putaway`)}>Putaway</Button>}
       </div>
