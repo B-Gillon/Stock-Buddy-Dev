@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { supabase } from '@/lib/supabaseClient';
 import { getTenantIdFromHeaders } from "@/lib/tenants";
+import { isPlatformAdmin } from "@/lib/platformAdmin";
 import SettingsClient from './components/SettingsClient';
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function SettingsPage() {
       locations={locations || []}
       poNextNumber={poNextNumber}
       poNumberLocked={(poCount ?? 0) > 0}
+      showScheduler={await isPlatformAdmin(tenantId)}
     />
   );
 }

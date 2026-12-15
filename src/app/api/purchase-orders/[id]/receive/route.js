@@ -143,7 +143,7 @@ export async function POST(request, { params }) {
     // A line that could not be received must not keep its Shopify increase
     const failedLines = new Set(results.filter((r) => !r.success).map((r) => r.lineId));
     const undo = pushed.filter((p) => failedLines.has(p.lineId));
-    if (undo.length) { await reversePushes(creds, locId, undo); pushed = pushed.filter((p) => !failedLines.has(p.lineId)); }
+    if (undo.length) { await reversePushes(creds, locId, undo, { tenantId, poId }); pushed = pushed.filter((p) => !failedLines.has(p.lineId)); }
 
     const allFailed = results.every((r) => !r.success);
     if (allFailed) {
@@ -172,7 +172,7 @@ export async function POST(request, { params }) {
           await logPOActivity({ poId, tenantId, action: "putaway", request, comments: `${r.qty} unit${r.qty === 1 ? "" : "s"} put away in Bin Location ${r.bin_location}` });
         }
       } catch (e) {
-        await reversePushes(creds, locId, pushed);
+        await reversePushes(creds, locId, pushed, { tenantId, poId });
         await logError({ source: "receivePO/putaway", error: e, tenantId, context: { poId } });
         return NextResponse.json({ success: false, error: `Received, but the putaway could not be recorded and Shopify was not updated: ${e.message}` }, { status: 500 });
       }

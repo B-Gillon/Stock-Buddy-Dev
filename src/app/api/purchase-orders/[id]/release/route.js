@@ -63,7 +63,9 @@ export async function POST(request, { params }) {
     }
 
     try {
-      await pushIncomingToShopify({ poId, tenantId });
+      // pushIncomingToShopify reports a failure in its result instead of throwing: treat both the same
+      const pushed = await pushIncomingToShopify({ poId, tenantId });
+      if (pushed && pushed.success === false) throw new Error(pushed.error ?? "Incoming quantities could not be saved");
     } catch (shopifyErr) {
       await logError({ source: "releasePO/pushIncoming", error: shopifyErr, tenantId, context: { poId } });
       // Roll back DB status
@@ -71,7 +73,7 @@ export async function POST(request, { params }) {
         .from("purchase_orders")
         .update({ status: "draft", released_at: null })
         .eq('tenant_id', tenantId).eq("id", poId);
-      return NextResponse.json({ success: false, error: "Shopify sync failed — PO rolled back to draft" }, { status: 500 });
+      return NextResponse.json({ success: false, error: `Incoming quantities could not be saved (${shopifyErr.message}). The PO was put back to draft.` }, { status: 500 });
     }
 
     // The supplier delivery (PDF, email, SFTP) takes ~10 seconds, so it runs after the response:

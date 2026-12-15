@@ -385,8 +385,9 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
 
 const TABS = ['PDF', 'Purchase Orders', 'Shipping', 'Emails', 'Scheduler', 'Users'];
 
-export default function SettingsClient({ suppliers, locations, poNextNumber, poNumberLocked }) {
+export default function SettingsClient({ suppliers, locations, poNextNumber, poNumberLocked, showScheduler = false }) {
   const [activeTab, setActiveTab] = useState('PDF');
+  const tabs = TABS.filter((t) => t !== 'Scheduler' || showScheduler);
 
   return (
     <AppLayout title="Settings" showActionBar={false} bareLayout={true}>
@@ -395,7 +396,7 @@ export default function SettingsClient({ suppliers, locations, poNextNumber, poN
         {/* Tab bar */}
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex gap-0">
-            {TABS.map((tab) => (
+            {tabs.map((tab) => (
               <button
                 key={tab}
                 type="button"

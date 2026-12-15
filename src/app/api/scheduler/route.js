@@ -3,8 +3,14 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import { logError } from '@/lib/logError';
 import { JOBS, MIN_INTERVAL, MAX_INTERVAL } from '@/lib/scheduledJobs';
+import { getTenantId } from '@/lib/tenants';
+import { isPlatformAdmin } from '@/lib/platformAdmin';
 
-const forbidden = (request) => request.headers.get('x-auth-role') === 'supplier';
+// The schedule is shared by every store: platform operator only (never suppliers)
+const forbidden = async (request) => {
+  if (request.headers.get('x-auth-role') === 'supplier') return true;
+  try { return !(await isPlatformAdmin(await getTenantId(request))); } catch { return true; }
+};
 
 async function view() {
   const { data } = await supabase.from('scheduled_jobs').select('job_key, enabled, interval_minutes, last_triggered_at, running_since, last_finished_at, last_status, last_message, last_trigger');
@@ -18,13 +24,13 @@ async function view() {
 }
 
 export async function GET(request) {
-  if (forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (await forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   try { return NextResponse.json(await view()); }
   catch (err) { await logError({ source: 'api/scheduler/GET', error: err }); return NextResponse.json({ error: err.message }, { status: 500 }); }
 }
 
 export async function POST(request) {
-  if (forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (await forbidden(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   try {
     const b = await request.json();
     for (const [key, v] of Object.entries(b.jobs ?? {})) {

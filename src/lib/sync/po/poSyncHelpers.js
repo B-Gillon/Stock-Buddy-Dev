@@ -116,7 +116,8 @@ export async function adjustShopifyAvailable(
   creds,
   shopifyInventoryItemId,
   shopifyLocationId,
-  delta
+  delta,
+  { referenceDocumentUri } = {}
 ) {
   return withExpectedQuantity(creds, shopifyInventoryItemId, shopifyLocationId, "adjust", async (current) => {
     const data = await shopifyGraphQL(
@@ -126,6 +127,7 @@ export async function adjustShopifyAvailable(
         input: {
           reason: "received",
           name: "available",
+          ...(referenceDocumentUri ? { referenceDocumentUri } : {}),
           changes: [
             {
               delta,

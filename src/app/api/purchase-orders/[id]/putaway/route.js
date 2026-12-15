@@ -10,15 +10,10 @@ import { logPOActivity } from "@/lib/logPOActivity";
 import { logError } from "@/lib/logError";
 import { getLocationSettings } from "@/lib/locationSettings";
 import { mixedLocationsError } from "@/lib/sync/po/mixedLocations";
-import { fetchPOWithLines, resolveShopifyCredentials, getShopifyLocationId, adjustShopifyAvailable, getShopifyInventoryLevel } from "@/lib/sync/po/poSyncHelpers";
+import { fetchPOWithLines } from "@/lib/sync/po/poSyncHelpers";
+import { pushAvailableToShopify, reversePushes } from "@/lib/sync/po/shopifyAvailable";
 
 const BIN_RE = /^\d{1,20}$/;
-async function reversePushes(creds, locId, pushed) {
-  for (const p of pushed) {
-    try { await adjustShopifyAvailable(creds, p.itemId, locId, -p.delta); }
-    catch (e) { console.error("[putaway] could not reverse Shopify adjust", p.itemId, e.message); }
-  }
-}
 const bad = (error, status = 400) => NextResponse.json({ success: false, error }, { status });
 
 export async function POST(request, { params }) {
@@ -70,7 +65,7 @@ export async function POST(request, { params }) {
     // Putaway makes the stock sellable: add it to Shopify's available (only the part not already added).
     // Shopify goes FIRST: if it can't be updated, nothing is recorded in Stock Buddy.
     // TODO: make "when received stock becomes available" a setting (at receiving vs. at putaway).
-    const pushed = []; // { itemId, delta, lineId }
+    let pushed = []; // { itemId, delta, lineId }
     let creds = null;
     let locId = null;
     const { po, lines: fullLines } = await fetchPOWithLines(poId, tenantId);
@@ -84,32 +79,11 @@ export async function POST(request, { params }) {
         const full = fullLines.find((x) => x.id === lineId);
         const itemId = full?.variants?.inventory_items?.[0]?.shopify_inventory_item_id;
         if (!itemId) return bad(`${l.sku || l.title}: no Shopify inventory item. Nothing was put away.`, 409);
-        plan.push({ lineId, l, itemId, delta });
+        plan.push({ lineId, l, label: l.sku || l.title, itemId, delta });
       }
-      if (plan.length) {
-        try {
-          creds = await resolveShopifyCredentials(tenantId);
-          locId = await getShopifyLocationId(po.ship_to_location_id, tenantId);
-        } catch (e) {
-          return bad(`Shopify could not be reached: ${e.message}. Nothing was put away.`, 502);
-        }
-        // Check every item is stocked at this location before changing anything.
-        for (const p of plan) {
-          let level;
-          try { level = await getShopifyInventoryLevel(creds, p.itemId, locId); }
-          catch (e) { return bad(`${p.l.sku || p.l.title}: could not check Shopify (${e.message}). Nothing was put away.`, 502); }
-          if (!level) return bad(`${p.l.sku || p.l.title} is not stocked at this PO's location in Shopify. Nothing was put away.`, 409);
-        }
-        for (const p of plan) {
-          try {
-            await adjustShopifyAvailable(creds, p.itemId, locId, p.delta);
-            pushed.push(p);
-          } catch (e) {
-            await reversePushes(creds, locId, pushed);
-            return bad(`${p.l.sku || p.l.title}: Shopify rejected the update (${e.message}). Nothing was put away.`, 502);
-          }
-        }
-      }
+      const pushRes = await pushAvailableToShopify({ tenantId, po, plan });
+      if (!pushRes.ok) return bad(pushRes.error.replace("Nothing was changed.", "Nothing was put away."), pushRes.status);
+      ({ pushed, creds, locId } = pushRes);
     }
 
     try {
@@ -139,7 +113,7 @@ export async function POST(request, { params }) {
     }
     } catch (e) {
       // Recording failed after Shopify was updated: undo the Shopify change so the two stay in step.
-      await reversePushes(creds, locId, pushed);
+      await reversePushes(creds, locId, pushed, { tenantId, poId });
       throw e;
     }
     return NextResponse.json({ success: true });
