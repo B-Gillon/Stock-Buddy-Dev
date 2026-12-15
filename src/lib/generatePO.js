@@ -271,7 +271,7 @@ function drawLineItems(doc, lines, startY, po, logoPath, notes, isDraft = false)
 
 // ── Main export: generate PDF buffer ─────────────────────────────────────────
 export async function generatePOPdf(po, lines, isDraft = true, tenantId = po?.tenant_id) {
-  const logoPath = (await getTenantLogo(tenantId))?.buffer ?? null; // this store's logo (Settings -> PDF); none if not uploaded
+  const logoPath = (await getTenantLogo(tenantId, { fallback: true }))?.buffer ?? null; // this store's logo (Settings -> PDF), else the Stock Buddy logo
   const notes    = po.notes_supplier || '';
 
   const { Writable } = await import('stream');

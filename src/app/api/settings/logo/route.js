@@ -11,7 +11,7 @@ export async function GET(request) {
   let tenantId = null;
   try {
     tenantId = await getTenantId(request);
-    const logo = await getTenantLogo(tenantId);
+    const logo = await getTenantLogo(tenantId, { fallback: true });
     if (!logo) return NextResponse.json({ error: 'No logo' }, { status: 404 });
     return new NextResponse(logo.buffer, { status: 200, headers: { 'Content-Type': logo.contentType, 'Cache-Control': 'no-store' } });
   } catch (err) {
