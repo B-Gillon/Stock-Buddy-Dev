@@ -2,7 +2,7 @@
 // The "store_sync" background job: for every store, runs the full or incremental sync its own settings call for.
 import { supabase } from "@/lib/supabaseClient";
 import { logError } from "@/lib/logError";
-import { readSyncSettings, lastFullDue } from "@/lib/sync/syncSettings";
+import { readSyncSettings, lastFullDue } from "@/lib/sync/syncSchedule";
 import { lastFullSync, lastAnySync } from "@/lib/sync/syncState";
 import { runStoreSync } from "@/lib/sync/runStoreSync";
 

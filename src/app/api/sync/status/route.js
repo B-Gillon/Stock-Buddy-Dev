@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseClient";
 import { getTenantId } from "@/lib/tenants";
-import { readSyncSettings } from "@/lib/sync/syncSettings";
+import { readSyncSettings } from "@/lib/sync/syncSchedule";
 
 export async function GET(request) {
   try {

@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { getTenantId } from "@/lib/tenants";
 import { logError } from "@/lib/logError";
-import { readSyncSettings, saveSyncSettings, lastFullDue, nextFullDue } from "@/lib/sync/syncSettings";
+import { readSyncSettings, saveSyncSettings, lastFullDue, nextFullDue } from "@/lib/sync/syncSchedule";
 import { lastAnySync, lastFullSync } from "@/lib/sync/syncState";
 
 async function view(tenantId) {
