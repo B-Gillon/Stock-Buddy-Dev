@@ -257,7 +257,7 @@ export async function sendPOEmail(poId, { isResend = false, isCancellation = fal
   let csvBuffer, pdfBuffer;
   try {
     csvBuffer = generatePOCsv(po, lines, csvSettings);
-    pdfBuffer = await generatePOPdf(po, lines, false);
+    pdfBuffer = await generatePOPdf(po, lines, false, po.tenant_id);
   } catch (err) {
     console.error('Document generation error:', err);
     return { success: false, error: 'Failed to generate documents' };

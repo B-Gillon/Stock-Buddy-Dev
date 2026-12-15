@@ -95,6 +95,9 @@ export default function EmailAlertsTab({ firstEmail = null }) {
               <textarea ref={bodyRef} rows={11} className={`${field} font-mono text-xs`} value={a.body}
                 onFocus={() => { lastField.current = 'body'; }} onChange={(e) => edit(a.type, 'body', e.target.value)} />
             </div>
+            {a.invitee ? (
+              <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-500">This email is always sent to the person being invited. Under the message it adds the Create your password button, the link, and your store&apos;s sign-in link.</p>
+            ) : (
             <div className="rounded-lg border border-gray-200 p-4 space-y-3">
               <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
                 <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-blue-600" checked={!!a.enabled} onChange={(e) => edit(a.type, 'enabled', e.target.checked)} />
@@ -116,6 +119,7 @@ export default function EmailAlertsTab({ firstEmail = null }) {
               </div>
               <p className="text-xs text-gray-400">Applies to every supplier. Separate addresses with commas. Up to 10 in each box.</p>
             </div>
+            )}
             <button type="button" className="text-xs text-blue-600 hover:underline"
               onClick={() => { edit(a.type, 'subject', a.defaultSubject); edit(a.type, 'body', a.defaultBody); }}>Reset subject and message to default</button>
           </div>

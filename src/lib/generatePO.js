@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { getTenantLogo } from '@/lib/tenantLogo';
 import path from 'path';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -269,8 +270,8 @@ function drawLineItems(doc, lines, startY, po, logoPath, notes, isDraft = false)
 }
 
 // ── Main export: generate PDF buffer ─────────────────────────────────────────
-export async function generatePOPdf(po, lines, isDraft = true) {
-  const logoPath = path.join(process.cwd(), 'public', 'logo.png');
+export async function generatePOPdf(po, lines, isDraft = true, tenantId = po?.tenant_id) {
+  const logoPath = (await getTenantLogo(tenantId))?.buffer ?? null; // this store's logo (Settings -> PDF); none if not uploaded
   const notes    = po.notes_supplier || '';
 
   const { Writable } = await import('stream');

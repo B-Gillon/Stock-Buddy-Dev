@@ -30,7 +30,7 @@ export async function GET(request) {
     const settingsMap = Object.fromEntries((settings || []).map(r => [r.key, r.value || '']));
 
     const po = { ...SAMPLE_PO, contact_name: settingsMap['pdf.contact_name'] || '', contact_email: settingsMap['pdf.contact_email'] || '', contact_phone: settingsMap['pdf.contact_phone'] || '' };
-    const pdfBuffer = await generatePOPdf(po, SAMPLE_LINES, true);
+    const pdfBuffer = await generatePOPdf(po, SAMPLE_LINES, true, tenantId);
 
     return new NextResponse(pdfBuffer, {
       status: 200,

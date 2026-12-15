@@ -68,7 +68,7 @@ export async function POST(request) {
     try {
       const raw = await createAuthToken(user.id, 'set_password');
       await sendPasswordLinkEmail({ to: email, link: appUrl(`/set-password/${raw}`), kind: 'invite',
-        retailerName: tenant?.shop_name, supplierName: supplier?.supplier_name,
+        retailerName: tenant?.shop_name || tenant?.shop_domain, supplierName: supplier?.supplier_name, tenantId, username,
         signInUrl: tenant?.shop_domain ? appUrl(signInPath(tenant.shop_domain)) : null });
     } catch (err) {
       emailSent = false;

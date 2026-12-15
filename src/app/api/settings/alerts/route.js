@@ -11,7 +11,7 @@ async function view(tenantId) {
   const saved = await loadTemplates(tenantId);
   const who = await loadRecipients(tenantId);
   return Object.entries(ALERT_TYPES).map(([type, d]) => ({
-    type, title: d.title, description: d.description, tags: d.tags,
+    type, title: d.title, description: d.description, tags: d.tags, invitee: !!d.invitee,
     enabled: who[type].enabled, to: who[type].to, subject: saved[type].subject, body: saved[type].body, cc: saved[type].cc, bcc: saved[type].bcc, defaultSubject: d.subject, defaultBody: d.body,
   }));
 }
@@ -44,6 +44,10 @@ export async function POST(request) {
       if (subject.length > 200 || body.length > 5000) return NextResponse.json({ error: `"${d.title}": the subject is limited to 200 characters and the message to 5,000.` }, { status: 422 });
       const bad = [...unknownPlaceholders(subject, type), ...unknownPlaceholders(body, type)];
       if (bad.length) return NextResponse.json({ error: `"${d.title}": unknown placeholder ${[...new Set(bad)].map((x) => `{{${x}}}`).join(', ')}. Use only ${d.tags.map((x) => `{{${x.tag}}}`).join(', ')}.` }, { status: 422 });
+      if (d.invitee) {   // goes to the person invited: only the wording is set here
+        rows.push({ tenant_id: tenantId, alert_type: type, subject, body, cc_emails: '', bcc_emails: '', updated_at: new Date().toISOString() });
+        continue;
+      }
       const cc = parseEmailList(t.cc), bcc = parseEmailList(t.bcc);
       const badAddr = [...cc.invalid, ...bcc.invalid];
       if (badAddr.length) return NextResponse.json({ error: `"${d.title}": these don't look like email addresses: ${badAddr.join(', ')}` }, { status: 422 });

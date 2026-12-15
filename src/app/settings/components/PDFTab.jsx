@@ -99,6 +99,7 @@ export default function PDFTab() {
   const [savingLogo,     setSavingLogo]     = useState(false);
   const [savingContact,  setSavingContact]  = useState(false);
   const [logoStatus,     setLogoStatus]     = useState(null);
+  const [logoError,      setLogoError]      = useState('');
   const [contactStatus,  setContactStatus]  = useState(null);
   const [previewKey,     setPreviewKey]     = useState(0);
   const [previewLoading, setPreviewLoading] = useState(true);
@@ -118,8 +119,9 @@ export default function PDFTab() {
     load();
 
     // Check if a logo already exists on the server
-    fetch('/logo.png', { method: 'HEAD' })
-      .then(r => { if (r.ok) setLogoPreview('/logo.png?t=' + Date.now()); })
+    fetch('/api/settings/logo')
+      .then(r => (r.ok ? r.blob() : null))
+      .then(b => { if (b) setLogoPreview(URL.createObjectURL(b)); })
       .catch(() => {});
   }, []);
 
@@ -143,11 +145,12 @@ export default function PDFTab() {
       const form = new FormData();
       form.append('logo', logoFile);
       const res = await fetch('/api/settings/logo', { method: 'POST', body: form });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Upload failed'); }
       setLogoStatus('saved');
       setLogoFile(null);
       setPreviewKey(Date.now());
-    } catch {
+    } catch (err) {
+      setLogoError(err.message || 'Upload failed.');
       setLogoStatus('error');
     } finally {
       setSavingLogo(false);
@@ -190,11 +193,11 @@ export default function PDFTab() {
 
           {/* Format guidance — always visible regardless of upload state */}
           <p className="text-xs text-gray-400 mt-2 text-center leading-snug">
-            PNG or SVG · Max 1 MB<br />Recommended: 300 × 100 px (horizontal)
+            PNG or JPG · Max 2 MB<br />Recommended: 300 × 100 px (horizontal)
           </p>
 
           {logoStatus === 'saved' && <p className="text-xs text-green-600 mt-2 text-center">Logo saved.</p>}
-          {logoStatus === 'error' && <p className="text-xs text-red-600 mt-2 text-center">Upload failed.</p>}
+          {logoStatus === 'error' && <p className="text-xs text-red-600 mt-2 text-center">{logoError || 'Upload failed.'}</p>}
           <button
             type="button"
             onClick={handleSaveLogo}

@@ -5,6 +5,7 @@ import { getTenantId } from '@/lib/tenants';
 import { createAuthToken } from '@/lib/auth/tokens';
 import { sendPasswordLinkEmail, appUrl } from '@/lib/auth/inviteEmail';
 import { logError } from '@/lib/logError';
+import { signInPath } from '@/lib/auth/storeHandle';
 
 export async function PATCH(request, { params }) {
   if (request.headers.get('x-auth-role') === 'supplier') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -15,7 +16,7 @@ export async function PATCH(request, { params }) {
     const { action, username: newName } = await request.json();
 
     const { data: user } = await supabase.from('app_users')
-      .select('id, email, status, password_hash, supplier:suppliers ( supplier_name )')
+      .select('id, email, username, status, password_hash, supplier:suppliers ( supplier_name )')
       .eq('id', id).eq('tenant_id', tenantId).maybeSingle();
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
@@ -36,12 +37,13 @@ export async function PATCH(request, { params }) {
     }
     if (action === 'resend') {
       if (user.status === 'disabled') return NextResponse.json({ error: 'Enable this user first.' }, { status: 400 });
-      const { data: tenant } = await supabase.from('tenants').select('shop_name').eq('id', tenantId).maybeSingle();
+      const { data: tenant } = await supabase.from('tenants').select('shop_name, shop_domain').eq('id', tenantId).maybeSingle();
       const supplier = Array.isArray(user.supplier) ? user.supplier[0] : user.supplier;
       const kind = user.password_hash ? 'reset' : 'invite';
       const raw = await createAuthToken(id, kind === 'reset' ? 'reset_password' : 'set_password');
       await sendPasswordLinkEmail({ to: user.email, link: appUrl(`/set-password/${raw}`), kind,
-        retailerName: tenant?.shop_name, supplierName: supplier?.supplier_name });
+        retailerName: tenant?.shop_name || tenant?.shop_domain, supplierName: supplier?.supplier_name, tenantId, username: user.username,
+        signInUrl: tenant?.shop_domain && kind === 'invite' ? appUrl(signInPath(tenant.shop_domain)) : null });
       return NextResponse.json({ success: true });
     }
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

@@ -10,6 +10,22 @@ import syncLocations       from "@/lib/sync/syncLocations";
 import syncInventoryItems  from "@/lib/sync/syncInventoryItems";
 import syncInventoryLevels from "@/lib/sync/syncInventoryLevels";
 import { planSync, claimRun, releaseRun, recordSuccess } from "@/lib/sync/syncState";
+import { SHOPIFY_API_VERSION } from "@/lib/sync/shopifyHelpers";
+
+// The store's name (used in emails to its users) is read from Shopify once and kept on the tenant. Non-fatal.
+async function ensureShopName(tenantId, credentials) {
+  try {
+    const { data: t } = await supabase.from("tenants").select("shop_name").eq("id", tenantId).maybeSingle();
+    if (t?.shop_name) return;
+    const res = await fetch(`https://${credentials.shopDomain}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+      method: "POST",
+      headers: { "X-Shopify-Access-Token": credentials.accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ shop { name } }" }),
+    });
+    const name = (await res.json())?.data?.shop?.name;
+    if (name) await supabase.from("tenants").update({ shop_name: name }).eq("id", tenantId);
+  } catch { /* the name is only a convenience */ }
+}
 
 export async function runStoreSync(tenantId, requested = "auto") {
   const results  = {};
@@ -31,6 +47,7 @@ export async function runStoreSync(tenantId, requested = "auto") {
     return { status: 200, body: { success: true, skipped: true, message: "A sync is already running." } };
   }
   try {
+  await ensureShopName(tenantId, credentials);
   const { mode, since, legacyFullAt } = await planSync(tenantId, requested);
 
   let productsChanged = null;

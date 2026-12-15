@@ -7,6 +7,19 @@ import { supabase } from '@/lib/supabaseClient';
 import { logError } from '@/lib/logError';
 
 export const ALERT_TYPES = {
+  // Sent to the person being invited (not to the store's team), so it has no recipients of its own to set
+  user_invite: {
+    title: 'Account invitation',
+    invitee: true,
+    description: 'Sent to a person you add under Users. It has a button to create their password. Your logo (Settings → PDF) appears at the top if you have uploaded one.',
+    tags: [
+      { tag: 'store_name', text: 'Your store\'s name' },
+      { tag: 'supplier_name', text: 'The supplier\'s name (blank for your own team)' },
+      { tag: 'username', text: 'The username you gave the person' },
+    ],
+    subject: 'You have been invited to Stock Buddy',
+    body: 'You have been asked to create an account in Stock Buddy to manage the purchase order process for {{store_name}}. Create your password to get started.',
+  },
   po_release_failed: {
     title: 'A PO could not be sent to the supplier',
     description: 'After a PO is released, the email / SFTP delivery to the supplier runs in the background. This is sent if that delivery fails.',
