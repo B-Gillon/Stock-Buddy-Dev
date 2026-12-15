@@ -28,7 +28,8 @@ export async function POST(request) {
     const numWidth = Math.max(4, nextStr.length);
 
     const poFormat = settings.po_format || 'PO-{DATE}-{NUM}';
-    const datePart = new Date(header.po_date).toISOString().slice(0, 10).replace(/-/g, '');
+    const [dy, dm, dd] = new Date(header.po_date).toISOString().slice(0, 10).split('-'); // MMDDYY
+    const datePart = `${dm}${dd}${dy.slice(2)}`;
     const po_number = poFormat
       .replace('{DATE}', datePart)
       .replace('{NUM}', String(poNextNumber).padStart(numWidth, '0'));

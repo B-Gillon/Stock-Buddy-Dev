@@ -331,7 +331,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
         <div className="w-72">
           <h3 className="text-sm font-semibold text-gray-800 mb-1">PO Number Format</h3>
           <p className="text-xs text-gray-500 mb-3">
-            Use <code className="bg-gray-100 px-1 rounded text-xs">{'{DATE}'}</code> for the current date and{' '}
+            Use <code className="bg-gray-100 px-1 rounded text-xs">{'{DATE}'}</code> for the current date (MMDDYY) and{' '}
             <code className="bg-gray-100 px-1 rounded text-xs">{'{NUM}'}</code> for the sequence number.
           </p>
           <Input type="text" value={poFormat} onChange={(e) => setPoFormat(e.target.value)} placeholder="e.g. PO-{DATE}-{NUM}" />
@@ -339,7 +339,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
             <p className="text-xs text-gray-500 mt-2">
               Example: <span className="font-mono text-gray-700">
                 {poFormat
-                  .replace('{DATE}', new Date().toISOString().slice(0, 10).replace(/-/g, ''))
+                  .replace('{DATE}', (() => { const [y, m, d] = new Date().toISOString().slice(0, 10).split('-'); return `${m}${d}${y.slice(2)}`; })())
                   .replace('{NUM}', String(displayNextNumber).padStart(numWidth, '0'))
                 }
               </span>
