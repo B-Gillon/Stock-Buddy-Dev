@@ -139,6 +139,22 @@ const QUICK_LINKS = [
 
 function GettingStartedCard({ onNavigate }) {
   const [syncing, setSyncing] = useState(false);
+  const [dismissed, setDismissed] = useState(null);   // null = not known yet
+
+  // The merchant can dismiss this card for good; it is remembered for the store
+  useEffect(() => {
+    fetch("/api/settings?keys=onboarding.dismissed")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d) => setDismissed(d["onboarding.dismissed"] === "1"))
+      .catch(() => setDismissed(false));
+  }, []);
+
+  function dismiss(e) {
+    e.stopPropagation();
+    setDismissed(true);
+    fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ "onboarding.dismissed": "1" }) }).catch(() => {});
+  }
+
   const [syncMsg, setSyncMsg] = useState(null);
 
   async function handleSync(e) {
@@ -156,8 +172,13 @@ function GettingStartedCard({ onNavigate }) {
     }
   }
 
+  if (dismissed !== false) return null;   // hidden until we know, and once dismissed
+
   return (
-    <DashCard title="Getting Started">
+    <DashCard
+      title="Getting Started"
+      headerRight={<button onClick={dismiss} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">Dismiss</button>}
+    >
       <ul className="space-y-0">
         {QUICK_LINKS.map((link) => (
           <li key={link.href} style={{height:"22px"}} className="flex items-center">
