@@ -74,6 +74,7 @@ export default function AccountTab() {
   const [colors, setColors] = useState({ accent: '', header_text: '', header_bg: '' });
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
+  const [errs, setErrs] = useState({});   // field errors, shown only after Save is tried
 
   const load = useCallback(async () => {
     const res = await fetch('/api/account');
@@ -86,9 +87,17 @@ export default function AccountTab() {
 
   const dirty = name !== data.store_name || Object.keys(colors).some((k) => (colors[k] ?? '').trim() !== (data.colors[k] ?? ''));
 
-  function discard() { setName(data.store_name); setColors(data.colors); setNote(null); }
+  function discard() { setName(data.store_name); setColors(data.colors); setNote(null); setErrs({}); }
 
   async function save() {
+    const e = {};
+    if (!name.trim()) e.name = 'Enter a store name.';
+    for (const [k, v] of Object.entries(colors)) {
+      const t = (v ?? '').trim();
+      if (t && !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t)) e[k] = 'Enter a hex color such as #155dfc, or leave it empty for the standard color.';
+    }
+    setErrs(e);
+    if (Object.keys(e).length) return;
     setSaving(true); setNote(null);
     try {
       const res = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store_name: name, colors }) });
@@ -118,7 +127,8 @@ export default function AccountTab() {
         <h3 className="text-sm font-semibold text-gray-800">Store</h3>
         <div>
           <label className={lbl}>Store Name</label>
-          <input className={`${field} max-w-sm`} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+          <input className={`${field} max-w-sm ${errs.name ? 'border-red-500!' : ''}`} value={name} maxLength={100} onChange={(e) => { setName(e.target.value); setErrs((x) => ({ ...x, name: null })); }} />
+          {errs.name && <p className="mt-1 text-xs text-red-600">{errs.name}</p>}
           <p className="mt-1 text-xs text-gray-500">Used in the emails Stock Buddy sends your users. It starts as your Shopify store&apos;s name.</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -150,8 +160,9 @@ export default function AccountTab() {
           {colorRows.map((r) => (
             <div key={r.key}>
               <label className={lbl}>{r.label}</label>
-              <input className={`${field} max-w-[11rem] font-mono`} value={colors[r.key] ?? ''} maxLength={7} placeholder={data.defaults[r.key]}
-                onChange={(e) => setColors((c) => ({ ...c, [r.key]: e.target.value }))} />
+              <input className={`${field} max-w-[11rem] font-mono ${errs[r.key] ? 'border-red-500!' : ''}`} value={colors[r.key] ?? ''} maxLength={7} placeholder={data.defaults[r.key]}
+                onChange={(e) => { setColors((c) => ({ ...c, [r.key]: e.target.value })); setErrs((x) => ({ ...x, [r.key]: null })); }} />
+              {errs[r.key] && <p className="mt-1 text-xs text-red-600">{errs[r.key]}</p>}
               <p className="mt-1 text-xs text-gray-500">{r.help}</p>
             </div>
           ))}

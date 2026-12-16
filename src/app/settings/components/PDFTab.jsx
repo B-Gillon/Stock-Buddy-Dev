@@ -49,6 +49,8 @@ export default function PDFTab() {
   const [contactStatus,  setContactStatus]  = useState(null);
   const [previewKey,     setPreviewKey]     = useState(0);
   const embedded = useEmbedded();
+  const [emailError, setEmailError] = useState('');
+  const [contactError, setContactError] = useState('');
   const sb = useSavedBaseline({ contactName, contactEmail, contactPhone });
   const [previewLoading, setPreviewLoading] = useState(true);
 
@@ -126,10 +128,15 @@ export default function PDFTab() {
   function discardContact() {
     if (!sb.baseline) return;
     setContactName(sb.baseline.contactName); setContactEmail(sb.baseline.contactEmail); setContactPhone(sb.baseline.contactPhone);
-    setContactStatus(null);
+    setContactStatus(null); setEmailError(''); setContactError('');
   }
 
   async function handleSaveContact() {
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      setEmailError('Enter a valid email address, such as orders@company.com.');
+      return;
+    }
+    setEmailError(''); setContactError('');
     setSavingContact(true);
     setContactStatus(null);
     try {
@@ -142,11 +149,12 @@ export default function PDFTab() {
           'pdf.contact_phone': contactPhone,
         }),
       });
-      if (!res.ok) throw new Error('Save failed');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'The contact info could not be saved.');
       sb.markClean({ contactName, contactEmail, contactPhone });
       setContactStatus('saved');
       setPreviewKey(Date.now());
-    } catch {
+    } catch (err) {
+      setContactError(err.message || 'The contact info could not be saved.');
       setContactStatus('error');
     } finally {
       setSavingContact(false);
@@ -193,7 +201,8 @@ export default function PDFTab() {
             </div>
             <div>
               <Label>Email</Label>
-              <Input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="orders@company.com" />
+              <Input type="email" value={contactEmail} onChange={(e) => { setContactEmail(e.target.value); setEmailError(''); }} placeholder="orders@company.com" aria-invalid={!!emailError} className={emailError ? 'border-red-500!' : ''} />
+              {emailError && <p className="text-xs text-red-600 mt-1">{emailError}</p>}
             </div>
             <div>
               <Label>Phone</Label>
@@ -201,7 +210,7 @@ export default function PDFTab() {
             </div>
           </div>
           {contactStatus === 'saved' && <p className="text-xs text-green-600 mt-2">Saved.</p>}
-          {contactStatus === 'error' && <p className="text-xs text-red-600 mt-2">Save failed.</p>}
+          {contactStatus === 'error' && <p className="text-xs text-red-600 mt-2">{contactError || 'The contact info could not be saved.'}</p>}
           <ContextualSaveBar id="pdf-save-bar" open={sb.dirty} saving={savingContact} onSave={handleSaveContact} onDiscard={discardContact} />
           {!embedded && <SaveButton onClick={handleSaveContact} saving={savingContact} />}
         </div>

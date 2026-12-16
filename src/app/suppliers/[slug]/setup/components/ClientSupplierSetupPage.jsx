@@ -6,6 +6,7 @@ import { useState, useMemo } from "react";
 import Image from "next/image";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import Button from "@/shared/components/ui/Button";
+import { readError } from "@/shared/utils/readError";
 
 export default function ClientSupplierSetupPage({
   supplier,
@@ -78,11 +79,11 @@ export default function ClientSupplierSetupPage({
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ product_ids: [...selected] }),
       });
-      if (!res.ok) throw new Error("Failed to associate products");
+      if (!res.ok) throw new Error(await readError(res, "The products could not be associated with this supplier."));
       window.location.href = returnUrl;
     } catch (err) {
       console.error(err);
-      setError("Something went wrong. Please try again.");
+      setError(err.message || "The products could not be associated with this supplier. Check your connection and try again.");
       setSubmitting(false);
     }
   }

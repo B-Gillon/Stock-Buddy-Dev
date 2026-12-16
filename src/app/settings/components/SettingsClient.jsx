@@ -230,7 +230,7 @@ function EmailTab() {
           <span className="text-xs text-green-600 font-medium">Saved</span>
         )}
         {saveStatus === 'error' && (
-          <span className="text-xs text-red-600 font-medium">Save failed</span>
+          <span className="text-xs text-red-600 font-medium">The email settings could not be saved. Try again.</span>
         )}
       </div>
 
@@ -313,7 +313,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
 
   async function handleSave() {
     if (!poNumberLocked && (!/^\d+$/.test(nextPoNumber) || parseInt(nextPoNumber, 10) < 1)) {
-      setSaveError('Please enter a valid starting PO number (digits only).');
+      setSaveError('Enter a starting PO number using digits only, such as 00001.');
       return;
     }
     setSaving(true);
@@ -375,15 +375,14 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
               <span className="text-xs text-gray-400 whitespace-nowrap">Locked</span>
             </div>
           ) : (
-            <Input type="text" inputMode="numeric" value={nextPoNumber} onChange={(e) => setNextPoNumber(e.target.value.replace(/\D/g, ''))} placeholder="00001" />
+            <Input type="text" inputMode="numeric" value={nextPoNumber} onChange={(e) => { setNextPoNumber(e.target.value.replace(/\D/g, '')); setSaveError(null); }} placeholder="00001" aria-invalid={!!saveError} className={saveError ? 'border-red-500!' : ''} />
           )}
+          {saveError && <p className="text-xs text-red-600 mt-2">{saveError}</p>}
           {!poNumberLocked && (
             <p className="text-xs text-amber-600 mt-2">⚠ Cannot be changed after the first PO is created.</p>
           )}
         </div>
       </div>
-
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
 
       <ContextualSaveBar id="po-save-bar" open={sb.dirty} saving={saving} onSave={handleSave} onDiscard={() => { if (sb.baseline) { setPoFormat(sb.baseline.poFormat); setNextPoNumber(sb.baseline.nextPoNumber); setSaveError(null); } }} />
       <SaveButton onClick={handleSave} saving={saving} />

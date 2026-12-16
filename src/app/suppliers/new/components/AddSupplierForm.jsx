@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import Button from "@/shared/components/ui/Button";
+import { readError } from "@/shared/utils/readError";
 import ContextualSaveBar from "@/app/components/ContextualSaveBar";
 import { useEmbedded } from "@/app/components/BrandingContext";
 
@@ -232,12 +233,19 @@ export default function AddSupplierForm() {
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ form, addresses }),
       });
-      if (!res.ok) throw new Error("Failed to create supplier");
+      if (!res.ok) throw new Error(await readError(res, "The supplier could not be created."));
       await res.json();
       router.push(`/suppliers/${form.supplier_number}`);
     } catch (err) {
       console.error(err);
-      setErrors({ _global: "Something went wrong. Please try again." });
+      const msg = err.message || "";
+      if (/duplicate|already exists|unique/i.test(msg)) {
+        // Show it next to the field that caused it
+        setErrors({ supplier_number: "A supplier with this number already exists. Enter a different number." });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        setErrors({ _global: `The supplier could not be created. ${msg && msg !== "The supplier could not be created." ? msg : "Check your connection and try again."}` });
+      }
       setSubmitting(false);
     }
   }

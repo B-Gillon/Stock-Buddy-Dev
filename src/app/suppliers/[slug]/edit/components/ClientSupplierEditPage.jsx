@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import Button from "@/shared/components/ui/Button";
+import { readError } from "@/shared/utils/readError";
 import ContextualSaveBar from "@/app/components/ContextualSaveBar";
 import { useEmbedded } from "@/app/components/BrandingContext";
 
@@ -104,11 +105,11 @@ export default function ClientSupplierEditPage({ supplier }) {
           forecast_suggestion_period: form.forecast_suggestion_period !== "" ? Number(form.forecast_suggestion_period) : null,
         }),
       });
-      if (!res.ok) throw new Error("Failed to save supplier");
+      if (!res.ok) throw new Error(await readError(res, "The supplier could not be saved."));
       router.push(`/suppliers/${supplier.supplier_number}`);
     } catch (err) {
       console.error(err);
-      setError("Something went wrong. Please try again.");
+      setError(`The supplier could not be saved. ${err.message && err.message !== "The supplier could not be saved." ? err.message : "Check your connection and try again."}`);
       setSubmitting(false);
     }
   }
