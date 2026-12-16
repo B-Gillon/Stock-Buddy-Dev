@@ -4,6 +4,8 @@
 
 import { useMemo } from "react";
 import Header from "@/shared/components/layout/Header";
+import { TitleBar } from "@shopify/app-bridge-react";
+import { useEmbedded } from "@/app/components/BrandingContext";
 import { PAGE_MAX_W } from "@/shared/layoutConfig";
 import SessionTracker from "@/shared/components/layout/SessionTracker";
 
@@ -88,6 +90,7 @@ export default function AppLayout({
     };
   }, [paginationControls]);
 
+  const embedded = useEmbedded();
   const paginationDisabled = !paginationControls;
   const isFirstPage = currentPage <= 1;
   const isLastPage  = currentPage >= totalPages;
@@ -108,8 +111,11 @@ export default function AppLayout({
         <Header />
       </div>
 
+      {/* Inside the Shopify admin the page title is shown in Shopify's own title bar */}
+      {embedded && title && <TitleBar title={title} />}
+
       {/* PAGE TITLE — gray area between header and content */}
-      {title && (
+      {title && !embedded && (
         <div className={`w-full ${PAGE_MAX_W} mb-3 px-4`}>
           <h1 className="text-xl font-semibold text-gray-800">{title}</h1>
         </div>

@@ -8,7 +8,8 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
 import SignOutButton from "@/app/components/SignOutButton";
-import { useBranding } from "@/app/components/BrandingContext";
+import { useBranding, useEmbedded } from "@/app/components/BrandingContext";
+import { NavMenu } from "@shopify/app-bridge-react";
 
 
 const NAV_ITEMS = [
@@ -101,6 +102,7 @@ function NavDropdown({ label, items, activePrefixes }) {
 
 export default function Header() {
   const { headerLogo } = useBranding();
+  const embedded = useEmbedded();
   // Only the website login (not Shopify) has a session to end
   const [webUser, setWebUser] = useState(null);
   const [syncing, setSyncing] = useState(false);
@@ -155,6 +157,42 @@ export default function Header() {
     }
   }
   const pathname = usePathname();
+
+  // Inside the Shopify admin: navigation lives in Shopify's own sidebar menu, so only the sync controls stay here.
+  if (embedded) {
+    return (
+      <div className="w-full">
+        <NavMenu>
+          <a href="/dashboard" rel="home">Dashboard</a>
+          <a href="/products">Products</a>
+          <a href="/products/supplier-variant-data">Supplier Data</a>
+          <a href="/products/location-variant-data">Location Data</a>
+          <a href="/inventory">Inventory</a>
+          <a href="/locations">Locations</a>
+          <a href="/purchase-orders">Purchase Orders</a>
+          <a href="/suppliers">Suppliers</a>
+          <a href="/vendors">Vendors</a>
+          <a href="/errors">Errors</a>
+          <a href="/settings">Settings</a>
+        </NavMenu>
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-xs text-gray-500 whitespace-nowrap">
+            {lastSyncedAt ? `Last Sync: ${new Date(lastSyncedAt).toLocaleString()}` : "Last Sync: —"}
+          </span>
+          <button
+            onClick={() => runSync("auto")}
+            disabled={syncing}
+            className={`whitespace-nowrap px-3 py-1 rounded-md text-sm font-medium text-white transition ${
+              syncing ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
+            }`}
+          >
+            {syncing ? "Syncing..." : "Sync"}
+          </button>
+        </div>
+        <Toast message={toast.message} type={toast.type} />
+      </div>
+    );
+  }
 
   return (
     <header className="sb-header w-full bg-gray-800 text-white px-4 py-3 rounded-lg shadow">

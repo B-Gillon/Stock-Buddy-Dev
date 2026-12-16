@@ -36,6 +36,7 @@ async function storeBranding() {
 
 export default async function RootLayout({ children }) {
   const branding = await storeBranding();
+  const embedded = (await headers()).get("sec-fetch-dest") === "iframe";   // opened inside the Shopify admin
   const css = branding ? brandingCss(branding) : "";
   return (
     <html lang="en">
@@ -65,7 +66,7 @@ export default async function RootLayout({ children }) {
         <div id="app-root" className="min-h-screen flex flex-col">
           <Suspense fallback={null}>
             <AppBridgeProvider>
-              <BrandingProvider headerLogo={branding?.headerLogo ?? null}>
+              <BrandingProvider headerLogo={branding?.headerLogo ?? null} embedded={embedded}>
                 {children}
               </BrandingProvider>
             </AppBridgeProvider>
