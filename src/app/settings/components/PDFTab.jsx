@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import LogoDropzone from './LogoDropzone';
+import ContextualSaveBar from '@/app/components/ContextualSaveBar';
+import useSavedBaseline from '@/app/components/useSavedBaseline';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 function Label({ children }) {
   return (
@@ -45,6 +48,8 @@ export default function PDFTab() {
   const [logoError,      setLogoError]      = useState('');
   const [contactStatus,  setContactStatus]  = useState(null);
   const [previewKey,     setPreviewKey]     = useState(0);
+  const embedded = useEmbedded();
+  const sb = useSavedBaseline({ contactName, contactEmail, contactPhone });
   const [previewLoading, setPreviewLoading] = useState(true);
 
   // Set initial preview key on client only (avoids hydration mismatch with Date.now())
@@ -58,6 +63,7 @@ export default function PDFTab() {
       setContactName(data['pdf.contact_name']  || '');
       setContactEmail(data['pdf.contact_email'] || '');
       setContactPhone(data['pdf.contact_phone'] || '');
+      sb.markClean({ contactName: data['pdf.contact_name'] || '', contactEmail: data['pdf.contact_email'] || '', contactPhone: data['pdf.contact_phone'] || '' });
     }
     load();
 
@@ -117,6 +123,12 @@ export default function PDFTab() {
     }
   }
 
+  function discardContact() {
+    if (!sb.baseline) return;
+    setContactName(sb.baseline.contactName); setContactEmail(sb.baseline.contactEmail); setContactPhone(sb.baseline.contactPhone);
+    setContactStatus(null);
+  }
+
   async function handleSaveContact() {
     setSavingContact(true);
     setContactStatus(null);
@@ -131,6 +143,7 @@ export default function PDFTab() {
         }),
       });
       if (!res.ok) throw new Error('Save failed');
+      sb.markClean({ contactName, contactEmail, contactPhone });
       setContactStatus('saved');
       setPreviewKey(Date.now());
     } catch {
@@ -189,7 +202,8 @@ export default function PDFTab() {
           </div>
           {contactStatus === 'saved' && <p className="text-xs text-green-600 mt-2">Saved.</p>}
           {contactStatus === 'error' && <p className="text-xs text-red-600 mt-2">Save failed.</p>}
-          <SaveButton onClick={handleSaveContact} saving={savingContact} />
+          <ContextualSaveBar id="pdf-save-bar" open={sb.dirty} saving={savingContact} onSave={handleSaveContact} onDiscard={discardContact} />
+          {!embedded && <SaveButton onClick={handleSaveContact} saving={savingContact} />}
         </div>
 
       </div>

@@ -2,6 +2,8 @@
 // Settings -> Emails: pick an email on the left; on the right edit what it says, whether it is sent and who gets it
 // (To / CC / BCC). Tags are pulled into the email when it is sent.
 import { useState, useEffect, useRef } from 'react';
+import ContextualSaveBar from '@/app/components/ContextualSaveBar';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
 const lbl = 'block text-xs font-medium text-gray-500 mb-1';
@@ -15,6 +17,7 @@ export default function EmailAlertsTab({ firstEmail = null }) {
   const [sel, setSel] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null); // { ok, text }
+  const embedded = useEmbedded();
   const subjectRef = useRef(null);
   const bodyRef = useRef(null);
   const lastField = useRef('body');
@@ -143,8 +146,9 @@ export default function EmailAlertsTab({ firstEmail = null }) {
       </div>
       {sel !== FIRST && <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
         {status && <span className={`text-sm ${status.ok ? 'text-green-600' : 'text-red-600'}`}>{status.text}</span>}
-        <button type="button" onClick={save} disabled={saving || dirtyTypes.size === 0} className="inline-flex items-center px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Changes'}</button>
+        {!embedded && <button type="button" onClick={save} disabled={saving || dirtyTypes.size === 0} className="inline-flex items-center px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Changes'}</button>}
       </div>}
+      {sel !== FIRST && <ContextualSaveBar id="emails-save-bar" open={dirtyTypes.size > 0} saving={saving} onSave={save} onDiscard={() => setAlerts(JSON.parse(saved || '[]'))} />}
     </div>
   );
 }

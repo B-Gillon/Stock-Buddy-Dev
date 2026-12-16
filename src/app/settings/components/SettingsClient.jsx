@@ -9,6 +9,9 @@ import ShipmentSettingsTab from './ShipmentSettingsTab';
 import EmailAlertsTab from './EmailAlertsTab';
 import SchedulerTab from './SchedulerTab';
 import AccountTab from './AccountTab';
+import ContextualSaveBar from '@/app/components/ContextualSaveBar';
+import useSavedBaseline from '@/app/components/useSavedBaseline';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 // ── Shared UI helpers ──────────────────────────────────────────────────────────
 
@@ -51,6 +54,8 @@ function Select({ children, className = '', ...props }) {
 }
 
 function SaveButton({ onClick, saving }) {
+  const embedded = useEmbedded();
+  if (embedded) return null;   // inside the Shopify admin, Shopify's save bar is used instead
   return (
     <div className="pt-6 border-t border-gray-100 flex justify-end">
       <button
@@ -100,18 +105,21 @@ function EmailTab() {
   const [body,        setBody]        = useState(DEFAULT_EMAIL_BODY);
   const [replyTo,     setReplyTo]     = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
+  const sb = useSavedBaseline({ subject, body, replyTo });
 
   useEffect(() => {
     async function load() {
+      let s = DEFAULT_EMAIL_SUBJECT, b = DEFAULT_EMAIL_BODY, r = '';
       try {
         const res  = await fetch('/api/settings?keys=email.subject,email.body,email.reply_to');
         const data = await res.json();
-        if (data['email.subject'])  setSubject(data['email.subject']);
-        if (data['email.body'])     setBody(data['email.body']);
-        if (data['email.reply_to']) setReplyTo(data['email.reply_to']);
+        if (data['email.subject'])  { setSubject(data['email.subject']); s = data['email.subject']; }
+        if (data['email.body'])     { setBody(data['email.body']); b = data['email.body']; }
+        if (data['email.reply_to']) { setReplyTo(data['email.reply_to']); r = data['email.reply_to']; }
       } catch (e) {
         console.error('Failed to load email settings:', e);
       } finally {
+        sb.markClean({ subject: s, body: b, replyTo: r });
         setLoading(false);
       }
     }
@@ -149,6 +157,7 @@ function EmailTab() {
         }),
       });
       if (!res.ok) throw new Error('Save failed');
+      sb.markClean({ subject, body, replyTo });
       setSaveStatus('saved');
     } catch {
       setSaveStatus('error');
@@ -225,6 +234,7 @@ function EmailTab() {
         )}
       </div>
 
+      <ContextualSaveBar id="email-save-bar" open={sb.dirty} saving={saving} onSave={handleSave} onDiscard={() => { if (sb.baseline) { setSubject(sb.baseline.subject); setBody(sb.baseline.body); setReplyTo(sb.baseline.replyTo); } }} />
       <SaveButton onClick={handleSave} saving={saving} />
     </div>
 
@@ -297,6 +307,9 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
   const [saveError, setSaveError]       = useState(null);
   const [poFormat, setPoFormat]         = useState('PO-{DATE}-{NUM}');
   const [nextPoNumber, setNextPoNumber] = useState(initialPoNextNumber || '00001');
+  const sb = useSavedBaseline({ poFormat, nextPoNumber });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { sb.markClean({ poFormat, nextPoNumber }); }, []);
 
   async function handleSave() {
     if (!poNumberLocked && (!/^\d+$/.test(nextPoNumber) || parseInt(nextPoNumber, 10) < 1)) {
@@ -314,6 +327,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
         body:    JSON.stringify(payload),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed to save settings.');
+      sb.markClean({ poFormat, nextPoNumber });
     } catch (err) {
       setSaveError(err.message);
     } finally {
@@ -371,6 +385,7 @@ function PurchaseOrdersTab({ poNextNumber: initialPoNextNumber, poNumberLocked }
 
       {saveError && <p className="text-sm text-red-600">{saveError}</p>}
 
+      <ContextualSaveBar id="po-save-bar" open={sb.dirty} saving={saving} onSave={handleSave} onDiscard={() => { if (sb.baseline) { setPoFormat(sb.baseline.poFormat); setNextPoNumber(sb.baseline.nextPoNumber); setSaveError(null); } }} />
       <SaveButton onClick={handleSave} saving={saving} />
 
     </div>

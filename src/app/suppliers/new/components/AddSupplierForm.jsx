@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import Button from "@/shared/components/ui/Button";
+import ContextualSaveBar from "@/app/components/ContextualSaveBar";
+import { useEmbedded } from "@/app/components/BrandingContext";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -108,6 +110,7 @@ export default function AddSupplierForm() {
   const router     = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [errors,     setErrors]     = useState({});
+  const embedded = useEmbedded();
 
   const [form, setForm] = useState({
     supplier_name:              "",
@@ -204,6 +207,8 @@ export default function AddSupplierForm() {
     };
   }
 
+  const dirty = addresses.length > 0 || Object.values(form).some((v) => String(v ?? "").trim() !== "");
+
   function validate() {
     const errs = {};
     for (const f of REQUIRED_TOP) {
@@ -239,9 +244,10 @@ export default function AddSupplierForm() {
 
   return (
     <AppLayout title="Add Supplier" showActionBar={false}>
+      <ContextualSaveBar id="supplier-new-save-bar" open={dirty} saving={submitting} onSave={handleSubmit} onDiscard={() => router.push("/suppliers")} />
 
-      {/* Back link + page title */}
-      <div className="mb-4">
+      {/* Back link + page title (inside the Shopify admin these are in Shopify's title bar) */}
+      {!embedded && <div className="mb-4">
         <button
           onClick={() => router.push("/suppliers")}
           className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-3 transition-colors"
@@ -252,7 +258,7 @@ export default function AddSupplierForm() {
           Suppliers
         </button>
         <h1 className="text-lg font-semibold text-gray-800">Add Supplier</h1>
-      </div>
+      </div>}
 
       {errors._global && (
         <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
@@ -444,7 +450,7 @@ export default function AddSupplierForm() {
       </SectionCard>
 
       {/* Submit */}
-      <div className="flex justify-end py-4">
+      {!embedded && <div className="flex justify-end py-4">
         <button
           onClick={handleSubmit}
           disabled={submitting}
@@ -462,7 +468,7 @@ export default function AddSupplierForm() {
             "Create Supplier"
           )}
         </button>
-      </div>
+      </div>}
 
       {/* Address Modal */}
       {showAddressModal && (

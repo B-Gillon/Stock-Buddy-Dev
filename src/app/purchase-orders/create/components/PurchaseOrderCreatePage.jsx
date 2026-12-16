@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import ConfirmModal from "@/shared/components/modals/ConfirmModal";
 import Button from "@/shared/components/ui/Button";
+import ContextualSaveBar from "@/app/components/ContextualSaveBar";
+import { useEmbedded } from "@/app/components/BrandingContext";
 import Badge from "@/shared/components/ui/Badge";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
 import { usePurchaseOrderFormState } from "./usePurchaseOrderFormState";
@@ -240,6 +242,7 @@ export default function PurchaseOrderCreatePage({
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const embedded = useEmbedded();
   const { toast, showToast } = useToast();
   const [isDirty, setIsDirty] = useState(false);
 
@@ -412,6 +415,7 @@ export default function PurchaseOrderCreatePage({
 
   return (
     <AppLayout title={editMode ? "Edit Purchase Order" : "New Purchase Order"} showActionBar={false} bareLayout={true}>
+      <ContextualSaveBar id="po-edit-save-bar" open={isDirty} saving={saving} onSave={handleSaveDraft} onDiscard={() => { isDirtyRef.current = false; router.back(); }} />
       <ConfirmModal
         open={!!pendingLeave}
         message="Are you sure you want to exit the process without saving?"
@@ -429,7 +433,7 @@ export default function PurchaseOrderCreatePage({
             <div className="flex items-center gap-3">
               <Badge status={editMode ? header.status ?? "draft" : "draft"} />
               <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
-              <Button onClick={handleSaveDraft} disabled={saving}>{saving ? "Saving…" : editMode ? "Save Changes" : "Save Draft"}</Button>
+              {!embedded && <Button onClick={handleSaveDraft} disabled={saving}>{saving ? "Saving…" : editMode ? "Save Changes" : "Save Draft"}</Button>}
             </div>
           </div>
 
@@ -647,7 +651,7 @@ export default function PurchaseOrderCreatePage({
         {/* ── BOTTOM SAVE ─────────────────────────────────────────── */}
         <div className="flex justify-end gap-3 py-2">
           <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
-          <Button onClick={handleSaveDraft} disabled={saving}>{saving ? "Saving…" : editMode ? "Save Changes" : "Save Draft"}</Button>
+          {!embedded && <Button onClick={handleSaveDraft} disabled={saving}>{saving ? "Saving…" : editMode ? "Save Changes" : "Save Draft"}</Button>}
         </div>
 
       </div>

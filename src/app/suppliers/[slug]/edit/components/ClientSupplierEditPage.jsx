@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppLayout from "@/shared/components/layout/AppLayout";
 import Button from "@/shared/components/ui/Button";
+import ContextualSaveBar from "@/app/components/ContextualSaveBar";
+import { useEmbedded } from "@/app/components/BrandingContext";
 
 // ── Field helpers defined OUTSIDE the page component to prevent remount on every keystroke ──
 
@@ -59,7 +61,8 @@ export default function ClientSupplierEditPage({ supplier }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  const [form, setForm] = useState({
+  const embedded = useEmbedded();
+  const initialForm = {
     supplier_name:              supplier.supplier_name              ?? "",
     ap_number:                  supplier.ap_number                  ?? "",
     company_name:               supplier.company_name               ?? "",
@@ -79,7 +82,9 @@ export default function ClientSupplierEditPage({ supplier }) {
     username:                   supplier.username                   ?? "",
     supplier_notes:             supplier.supplier_notes             ?? "",
     po_notes_template:          supplier.po_notes_template          ?? "",
-  });
+  };
+  const [form, setForm] = useState(initialForm);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -110,6 +115,7 @@ export default function ClientSupplierEditPage({ supplier }) {
 
   return (
     <AppLayout title="Edit Supplier">
+      <ContextualSaveBar id="supplier-edit-save-bar" open={dirty} saving={submitting} onSave={handleSubmit} onDiscard={() => setForm(initialForm)} />
 
       {/* ── Page header ── */}
       <div className="flex items-center justify-between mb-6">
@@ -174,7 +180,7 @@ export default function ClientSupplierEditPage({ supplier }) {
         {/* ── Actions ── */}
         <div className="flex items-center justify-between pt-6 mt-4 border-t border-gray-200">
           <Button variant="secondary" onClick={() => router.push(`/suppliers/${supplier.supplier_number}`)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={submitting}>{submitting ? "Saving..." : "Save Changes"}</Button>
+          {!embedded && <Button onClick={handleSubmit} disabled={submitting}>{submitting ? "Saving..." : "Save Changes"}</Button>}
         </div>
       </div>
 

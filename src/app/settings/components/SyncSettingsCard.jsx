@@ -2,6 +2,8 @@
 // Settings -> Scheduler -> Sync: this store's sync controls (run a full sync now, scheduled full and incremental syncs,
 // and whether the app syncs when it is opened). Saved per store.
 import { useState, useEffect, useCallback } from 'react';
+import ContextualSaveBar from '@/app/components/ContextualSaveBar';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 const btn = 'inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50';
 const sel = 'rounded border border-gray-300 bg-white px-2 py-1 text-sm';
@@ -17,6 +19,7 @@ export default function SyncSettingsCard() {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
+  const embedded = useEmbedded();
   const [note, setNote] = useState(null);
 
   const load = useCallback(async () => {
@@ -124,8 +127,9 @@ export default function SyncSettingsCard() {
 
       <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
         {note && <span className={`text-sm ${note.ok ? 'text-green-600' : 'text-red-600'}`}>{note.text}</span>}
-        <button type="button" onClick={save} disabled={!dirty || saving} className="inline-flex items-center px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Changes'}</button>
+        {!embedded && <button type="button" onClick={save} disabled={!dirty || saving} className="inline-flex items-center px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Changes'}</button>}
       </div>
+      <ContextualSaveBar id="sync-save-bar" open={dirty} saving={saving} onSave={save} onDiscard={() => setForm(data.settings)} />
     </div>
   );
 }
