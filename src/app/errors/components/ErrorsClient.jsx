@@ -1,4 +1,5 @@
 'use client';
+import { PAGE_MAX_W } from '@/shared/layoutConfig';
 // Errors that have occurred for this store. Select one or more and delete them; expand a row to see each error.
 import { useState } from 'react';
 import AppLayout from '@/shared/components/layout/AppLayout';
@@ -43,7 +44,7 @@ export default function ErrorsClient({ initialErrors }) {
 
   return (
     <AppLayout title="Errors" showActionBar={false}>
-      <div className="mx-auto max-w-6xl p-4">
+      <div className={`mx-auto ${PAGE_MAX_W} p-4`}>
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className="text-sm text-gray-500">Problems Stock Buddy ran into, newest first (up to the latest 200).</p>
           {confirming ? (

@@ -4,6 +4,7 @@
 
 import { useMemo } from "react";
 import Header from "@/shared/components/layout/Header";
+import { PAGE_MAX_W } from "@/shared/layoutConfig";
 import SessionTracker from "@/shared/components/layout/SessionTracker";
 
 import {
@@ -103,19 +104,19 @@ export default function AppLayout({
       <SessionTracker />
 
       {/* GLOBAL HEADER — sync button lives here */}
-      <div className="w-full max-w-6xl mb-3 px-4">
+      <div className={`w-full ${PAGE_MAX_W} mb-3 px-4`}>
         <Header />
       </div>
 
       {/* PAGE TITLE — gray area between header and content */}
       {title && (
-        <div className="w-full max-w-6xl mb-3 px-4">
+        <div className={`w-full ${PAGE_MAX_W} mb-3 px-4`}>
           <h1 className="text-xl font-semibold text-gray-800">{title}</h1>
         </div>
       )}
 
       {/* PAGE CARD WRAPPER */}
-      <div className="w-full max-w-6xl px-4">
+      <div className={`w-full ${PAGE_MAX_W} px-4`}>
         {bareLayout ? (
           <>
             {/* ACTION BAR — floating pill above content */}

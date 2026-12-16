@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import SignOutButton from '@/app/components/SignOutButton';
+import { PAGE_MAX_W } from '@/shared/layoutConfig';
 import { useBranding } from '@/app/components/BrandingContext';
 
 const gradientStyle = {
@@ -23,7 +24,7 @@ export default function PortalFrame({ supplierName, email, active: activeKey, ch
   const { headerLogo } = useBranding();
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-6">
-      <div className="mx-auto w-full max-w-6xl space-y-4">
+      <div className={`mx-auto w-full ${PAGE_MAX_W} space-y-4`}>
         <header className="sb-header w-full rounded-lg bg-gray-800 px-4 py-3 text-white shadow">
           <div className="flex min-w-0 items-end justify-between gap-4">
             <Link href="/supplier-portal" className="flex shrink-0 items-center gap-3 self-end pb-0.5 hover:opacity-90">
