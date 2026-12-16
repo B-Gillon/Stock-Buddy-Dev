@@ -65,7 +65,7 @@ export default async function RootLayout({ children }) {
           `}
         </Script>
 
-        <div id="app-root" className="min-h-screen flex flex-col">
+        <div id="app-root" className={`${embedded ? "" : "min-h-screen "}flex flex-col`}>
           <Suspense fallback={null}>
             <AppBridgeProvider>
               <BrandingProvider headerLogo={branding?.headerLogo ?? null} embedded={embedded}>

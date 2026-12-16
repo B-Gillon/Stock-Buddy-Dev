@@ -215,7 +215,7 @@ export default function AppLayout({
                 </div>
               </div>
             )}
-            <div className="px-4 py-2 bg-white rounded-b-lg overflow-hidden">{children}</div>
+            <div className={`px-4 py-2 bg-white overflow-hidden ${(showActionBar || paginationControls) ? "rounded-b-lg" : "rounded-lg"}`}>{children}</div>
           </div>
         )}
       </div>
