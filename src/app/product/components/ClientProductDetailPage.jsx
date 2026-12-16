@@ -244,7 +244,7 @@ export default function ClientProductDetailPage({ product, variants, shopDomain 
       </div>
 
       {/* ── TOP: two cards ── */}
-      <div className="grid grid-cols-2 gap-4 mb-4 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 items-stretch">
 
         {/* LEFT — product fields */}
         <Card>
@@ -276,7 +276,7 @@ export default function ClientProductDetailPage({ product, variants, shopDomain 
         </Card>
 
         {/* RIGHT — image + thumbnails */}
-        <Card className="flex flex-col items-center gap-3">
+        <Card className="flex flex-col items-center justify-center gap-3">
           <div className="w-48 h-48 border border-black rounded overflow-hidden flex items-center justify-center bg-gray-50 shrink-0">
             <Image
               src={activeImage || "/placeholder.png"}

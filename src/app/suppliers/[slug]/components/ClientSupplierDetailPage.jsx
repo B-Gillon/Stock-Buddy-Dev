@@ -940,7 +940,7 @@ export default function ClientSupplierDetailPage({ supplier, products, shopDomai
               <button key={tab} type="button" onClick={() => handleTabClick(tab)}
                 className={`px-4 py-1.5 text-sm font-medium rounded-t border transition-colors whitespace-nowrap ${
                   activeTab === tab
-                    ? 'bg-white border-gray-200 border-b-white text-blue-600 shadow-sm'
+                    ? 'bg-white border-gray-200 border-b-white border-t-blue-600 border-t-2 text-blue-600 shadow-sm'
                     : 'bg-transparent border-transparent text-gray-500 hover:text-gray-700'
                 }`}>
                 {tab}

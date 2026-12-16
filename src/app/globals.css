@@ -155,3 +155,7 @@ button:not(:disabled) {
 .text-yellow-700 { color: #854d0e; }
 /* on the dark header, light gray stays light */
 .sb-header .text-gray-400 { color: #d1d5db; }
+
+
+/* Checked checkboxes and radio buttons are blue (follows the store's accent color) */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-blue-600, #155dfc); }

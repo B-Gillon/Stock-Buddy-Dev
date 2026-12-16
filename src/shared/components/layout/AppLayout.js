@@ -185,10 +185,10 @@ export default function AppLayout({
             <div className="py-2">{children}</div>
           </>
         ) : (
-          <div className={`bg-white ${embedded ? "rounded-xl border-[#e3e3e3]" : "rounded-lg border-gray-300"} shadow-sm border overflow-hidden`}>
+          <div className={`bg-white ${embedded ? "rounded-xl border-[#e3e3e3]" : "rounded-lg border-gray-300"} shadow-sm border`}>
             {/* PAGE ACTION BAR */}
             {(showActionBar || paginationControls) && (
-              <div className="px-4 py-2 border-b border-gray-300 bg-white">
+              <div className="px-4 py-2 border-b border-gray-300 bg-white rounded-t-lg relative z-10">
                 <div className="flex flex-wrap items-center justify-between w-full gap-x-4 gap-y-2">
                   <div className="flex items-center gap-2">
                     {paginationControls && (
@@ -222,7 +222,7 @@ export default function AppLayout({
                 </div>
               </div>
             )}
-            <div className="px-4 py-2 bg-white">{children}</div>
+            <div className="px-4 py-2 bg-white rounded-b-lg overflow-hidden">{children}</div>
           </div>
         )}
       </div>

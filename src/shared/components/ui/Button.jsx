@@ -44,7 +44,7 @@ export default function Button({
     "disabled:cursor-not-allowed",
     variants[variant] ?? variants.primary,
     sizes[size] ?? sizes.md,
-    active ? "!bg-gray-100 !border-gray-400 !text-gray-900" : "",
+    active ? "!bg-blue-50 !border-blue-600 !text-blue-700" : "",
   ].join(" ");
 
   const handleClick = href
