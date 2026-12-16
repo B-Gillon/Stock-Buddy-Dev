@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import LogoDropzone from './LogoDropzone';
+import ContextualSaveBar from '@/app/components/ContextualSaveBar';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 const card = 'rounded-lg border border-gray-200 bg-white p-5 space-y-4';
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
@@ -66,6 +68,7 @@ function LogoUpload({ kind, title, help, has, fallbackText, onSaved }) {
 
 export default function AccountTab() {
   const router = useRouter();
+  const embedded = useEmbedded();
   const [data, setData] = useState(null);
   const [name, setName] = useState('');
   const [colors, setColors] = useState({ accent: '', header_text: '', header_bg: '' });
@@ -82,6 +85,8 @@ export default function AccountTab() {
   if (!data) return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
 
   const dirty = name !== data.store_name || Object.keys(colors).some((k) => (colors[k] ?? '').trim() !== (data.colors[k] ?? ''));
+
+  function discard() { setName(data.store_name); setColors(data.colors); setNote(null); }
 
   async function save() {
     setSaving(true); setNote(null);
@@ -153,9 +158,10 @@ export default function AccountTab() {
         </div>
       </div>
 
+      <ContextualSaveBar id="account-save-bar" open={dirty} saving={saving} onSave={save} onDiscard={discard} />
       <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
         {note && <span className={`text-sm ${note.ok ? 'text-green-600' : 'text-red-600'}`}>{note.text}</span>}
-        <button type="button" className={btn} onClick={save} disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save Changes'}</button>
+        {!embedded && <button type="button" className={btn} onClick={save} disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save Changes'}</button>}
       </div>
     </div>
   );

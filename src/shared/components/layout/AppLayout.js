@@ -3,6 +3,7 @@
 // /src/shared/components/layout/AppLayout.jsx
 
 import { useMemo } from "react";
+import { usePathname } from "next/navigation";
 import Header from "@/shared/components/layout/Header";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { useEmbedded } from "@/app/components/BrandingContext";
@@ -15,6 +16,20 @@ import {
   ImportIcon,
   RefreshIcon,
 } from "@shopify/polaris-icons";
+
+// Pages that are in the app menu. Every other page is a sub-page, and gets a back link to its parent page.
+const TOP_LEVEL = new Set([
+  "/", "/dashboard", "/products", "/products/supplier-variant-data", "/products/location-variant-data",
+  "/inventory", "/locations", "/purchase-orders", "/suppliers", "/vendors", "/errors", "/settings",
+]);
+
+function parentPath(pathname) {
+  if (!pathname || TOP_LEVEL.has(pathname)) return null;
+  if (pathname.startsWith("/product/")) return "/products";
+  const parts = pathname.split("/").filter(Boolean);
+  parts.pop();
+  return parts.length ? "/" + parts.join("/") : "/dashboard";
+}
 
 function IconButton({ icon: Icon, onClick, label, disabled }) {
   return (
@@ -91,6 +106,8 @@ export default function AppLayout({
   }, [paginationControls]);
 
   const embedded = useEmbedded();
+  const pathname = usePathname();
+  const backHref = parentPath(pathname);
   const paginationDisabled = !paginationControls;
   const isFirstPage = currentPage <= 1;
   const isLastPage  = currentPage >= totalPages;
@@ -101,7 +118,7 @@ export default function AppLayout({
     // w-full + overflow-x-hidden: constrains layout to iframe width.
     // Without this, the app side-scrolls inside the Shopify Admin iframe
     // because the outer div has no width boundary.
-    <div className="w-full overflow-x-hidden bg-gray-100 flex flex-col items-center py-6">
+    <div className={`w-full overflow-x-hidden ${embedded ? "bg-[#f1f1f1]" : "bg-gray-100"} flex flex-col items-center py-6`}>
 
       {/* Session tracker — silent, non-blocking */}
       <SessionTracker />
@@ -112,7 +129,11 @@ export default function AppLayout({
       </div>
 
       {/* Inside the Shopify admin the page title is shown in Shopify's own title bar */}
-      {embedded && title && <TitleBar title={title} />}
+      {embedded && (title || backHref) && (
+        <TitleBar title={title || "Stock Buddy"}>
+          {backHref && <a variant="breadcrumb" href={backHref}>Back</a>}
+        </TitleBar>
+      )}
 
       {/* PAGE TITLE — gray area between header and content */}
       {title && !embedded && (
@@ -164,7 +185,7 @@ export default function AppLayout({
             <div className="py-2">{children}</div>
           </>
         ) : (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-300 overflow-hidden">
+          <div className={`bg-white ${embedded ? "rounded-xl border-[#e3e3e3]" : "rounded-lg border-gray-300"} shadow-sm border overflow-hidden`}>
             {/* PAGE ACTION BAR */}
             {(showActionBar || paginationControls) && (
               <div className="px-4 py-2 border-b border-gray-300 bg-white">

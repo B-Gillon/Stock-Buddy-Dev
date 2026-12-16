@@ -15,7 +15,8 @@ import { headers } from "next/headers";
 import AppBridgeProvider from "./components/AppBridgeProvider";
 import BrandingProvider from "./components/BrandingContext";
 import { supabase } from "@/lib/supabaseClient";
-import { getBranding, brandingCss } from "@/lib/branding";
+import { getBranding, brandingCss, EMBEDDED_CSS } from "@/lib/branding";
+import { SHOPIFY_NATIVE_CHROME } from "@/shared/layoutConfig";
 
 const GA_ID = "G-92VPVTJDC4";
 
@@ -36,8 +37,9 @@ async function storeBranding() {
 
 export default async function RootLayout({ children }) {
   const branding = await storeBranding();
-  const embedded = (await headers()).get("sec-fetch-dest") === "iframe";   // opened inside the Shopify admin
-  const css = branding ? brandingCss(branding) : "";
+  const embedded = SHOPIFY_NATIVE_CHROME && (await headers()).get("sec-fetch-dest") === "iframe";   // opened inside the Shopify admin
+  // Inside the Shopify admin the app follows Shopify's look; the store's own colors apply elsewhere
+  const css = embedded ? EMBEDDED_CSS : (branding ? brandingCss(branding) : "");
   return (
     <html lang="en">
       <head>

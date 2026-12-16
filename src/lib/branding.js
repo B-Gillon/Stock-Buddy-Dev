@@ -32,6 +32,16 @@ export async function getBranding(tenantId) {
 }
 
 /**
+ * CSS used inside the Shopify admin instead of a store's own colors: Shopify's background, font and button style
+ * (Built for Shopify asks apps to match the admin's look).
+ */
+export const EMBEDDED_CSS = [
+  "html,body{background:#f1f1f1!important;font-family:Inter,-apple-system,BlinkMacSystemFont,'San Francisco','Segoe UI',Roboto,'Helvetica Neue',sans-serif!important;}",
+  "button.bg-blue-600,a.bg-blue-600{background-color:#303030!important;color:#fff!important;}",
+  "button.bg-blue-600:hover:not(:disabled),a.bg-blue-600:hover{background-color:#1a1a1a!important;}",
+].join('\n');
+
+/**
  * CSS that applies the colors. The accent color replaces the blue used for buttons, links and highlights everywhere
  * (Tailwind reads those blues from CSS variables), and the header's static words.
  */
