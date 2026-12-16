@@ -18,7 +18,7 @@ export default function POInfoCards({ po, lineCount, totalUnits, totalCost, curr
       defaultCollapsed={defaultCollapsed}
       storageKey={storageKey}
     >
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card title="PO Info">
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-gray-500">PO Create Date</span><span className="font-medium text-gray-800">{fmtDate(po.po_date)}</span></div>

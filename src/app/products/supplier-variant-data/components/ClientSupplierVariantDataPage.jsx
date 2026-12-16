@@ -48,7 +48,7 @@ export default function ClientSupplierVariantDataPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Card
           title="Manually Add/Edit Supplier Product Data"
           bullets={[

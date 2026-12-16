@@ -149,7 +149,7 @@ export default function AppLayout({
             {/* ACTION BAR — floating pill above content */}
             {(showActionBar || paginationControls) && (
               <div className="px-4 py-2 mb-2 border border-gray-300 rounded-lg bg-white">
-                <div className="flex items-center justify-between w-full gap-4">
+                <div className="flex flex-wrap items-center justify-between w-full gap-x-4 gap-y-2">
                   <div className="flex items-center gap-2">
                     {paginationControls && (
                       <>
@@ -189,7 +189,7 @@ export default function AppLayout({
             {/* PAGE ACTION BAR */}
             {(showActionBar || paginationControls) && (
               <div className="px-4 py-2 border-b border-gray-300 bg-white">
-                <div className="flex items-center justify-between w-full gap-4">
+                <div className="flex flex-wrap items-center justify-between w-full gap-x-4 gap-y-2">
                   <div className="flex items-center gap-2">
                     {paginationControls && (
                       <>

@@ -276,7 +276,7 @@ export default function AddSupplierForm() {
 
       {/* SECTION 1 — General Info */}
       <SectionCard title="General Info">
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <Field label="Supplier Name" required error={errors.supplier_name}>
             <Input value={form.supplier_name} onChange={set("supplier_name")} error={errors.supplier_name} placeholder="e.g. Acme Co." />
           </Field>
@@ -292,7 +292,7 @@ export default function AddSupplierForm() {
             <Input value={form.company_name} onChange={set("company_name")} error={errors.company_name} placeholder="Legal company name" />
           </Field>
         </div>
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <Field label="Contact Name">
             <Input value={form.contact_name} onChange={set("contact_name")} placeholder="Primary contact" />
           </Field>
@@ -303,7 +303,7 @@ export default function AddSupplierForm() {
             <Input type="url" value={form.website} onChange={set("website")} placeholder="https://supplier.com" />
           </Field>
         </div>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Field label="Phone">
             <Input type="tel" value={form.phone} onChange={set("phone")} onBlur={handlePhoneBlur("phone")} placeholder="555-000-0000" />
           </Field>
@@ -362,7 +362,7 @@ export default function AddSupplierForm() {
 
       {/* SECTION 3 — Payments / Billing */}
       <SectionCard title="Payments / Billing Info">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Field label="AP Number">
             <Input value={form.ap_number} onChange={set("ap_number")} placeholder="AP #" />
           </Field>
@@ -401,7 +401,7 @@ export default function AddSupplierForm() {
 
       {/* SECTION 4 — Shipping Info */}
       <SectionCard title="Shipping Info">
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <Field label="Lead Days">
             <Input type="number" min="0" value={form.lead_days} onChange={set("lead_days")} placeholder="e.g. 14" />
           </Field>
@@ -428,7 +428,7 @@ export default function AddSupplierForm() {
 
       {/* SECTION 5 — PO Transmission */}
       <SectionCard title="PO Transmission Info">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Field label="Online Order Form / Portal">
             <Input type="url" value={form.online_order_form} onChange={set("online_order_form")} placeholder="https://portal.supplier.com" />
           </Field>
@@ -508,7 +508,7 @@ export default function AddSupplierForm() {
               <Field label="Address 2">
                 <Input value={addressDraft.address2} onChange={setDraftField("address2")} placeholder="Suite, unit, etc." />
               </Field>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="City" required error={addressDraftErrors.city}>
                   <Input value={addressDraft.city} onChange={setDraftField("city")} error={addressDraftErrors.city} placeholder="City" />
                 </Field>

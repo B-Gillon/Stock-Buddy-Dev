@@ -158,7 +158,7 @@ export default async function PurchaseOrderDetailPage({ params, searchParams }) 
         <POInfoCards po={flatPO} lineCount={flatLines.length} totalUnits={totalUnits} totalCost={totalCost} currencyCode={currencyCode} />
 
         {(flatPO.notes_internal || flatPO.notes_supplier) && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {flatPO.notes_internal && <Card title="Internal Notes"><p className="text-sm text-gray-700 whitespace-pre-wrap">{flatPO.notes_internal}</p></Card>}
             {flatPO.notes_supplier && <Card title="Supplier Notes"><p className="text-sm text-gray-700 whitespace-pre-wrap">{flatPO.notes_supplier}</p></Card>}
           </div>

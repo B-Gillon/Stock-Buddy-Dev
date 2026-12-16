@@ -437,7 +437,7 @@ export default function PurchaseOrderCreatePage({
             </div>
           </div>
 
-          <div className="px-6 py-5 pb-6 flex gap-6">
+          <div className="px-6 py-5 pb-6 flex flex-wrap gap-6">
 
             {/* Col 1 — fields (~25%) */}
             <div className="flex flex-col gap-4" style={{ width: "25%" }}>

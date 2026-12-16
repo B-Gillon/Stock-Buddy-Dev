@@ -186,7 +186,7 @@ export default function CSVTab() {
       </div>
 
       {/* Three-column layout */}
-      <div className="grid grid-cols-3 gap-4 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
         {COLUMNS.map((col) => (
           <div key={col.label}>
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
