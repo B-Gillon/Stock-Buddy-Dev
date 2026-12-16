@@ -121,7 +121,7 @@ select {
 }
 
 html {
-  overflow-y: scroll;
+  overflow-y: auto;   /* a scroll bar only when the page is long enough to need one */
 }
 
 button:not(:disabled) {

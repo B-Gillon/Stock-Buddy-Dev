@@ -9,7 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Toast, useToast } from "@/shared/components/ui/Toast";
 import SignOutButton from "@/app/components/SignOutButton";
 import { useBranding, useEmbedded } from "@/app/components/BrandingContext";
-import { NavMenu } from "@shopify/app-bridge-react";
+import { NavMenu, TitleBar } from "@shopify/app-bridge-react";
 
 
 const NAV_ITEMS = [
@@ -100,7 +100,7 @@ function NavDropdown({ label, items, activePrefixes }) {
   );
 }
 
-export default function Header() {
+export default function Header({ title, backHref } = {}) {
   const { headerLogo } = useBranding();
   const embedded = useEmbedded();
   // Only the website login (not Shopify) has a session to end
@@ -175,20 +175,12 @@ export default function Header() {
           <a href="/errors">Errors</a>
           <a href="/settings">Settings</a>
         </NavMenu>
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-gray-500 whitespace-nowrap">
-            {lastSyncedAt ? `Last Sync: ${new Date(lastSyncedAt).toLocaleString()}` : "Last Sync: —"}
-          </span>
-          <button
-            onClick={() => runSync("auto")}
-            disabled={syncing}
-            className={`whitespace-nowrap px-3 py-1 rounded-md text-sm font-medium text-white transition ${
-              syncing ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
-            }`}
-          >
-            {syncing ? "Syncing..." : "Sync"}
-          </button>
-        </div>
+        {/* Page title, Back link, last sync time and the Sync button all live in Shopify's title bar */}
+        <TitleBar title={title || "Stock Buddy"}>
+          {backHref && <a variant="breadcrumb" href={backHref}>Back</a>}
+          <button disabled>{lastSyncedAt ? `Last Sync: ${new Date(lastSyncedAt).toLocaleString()}` : "Last Sync: —"}</button>
+          <button variant="primary" onClick={() => runSync("auto")} disabled={syncing} {...(syncing ? { loading: "" } : {})}>Sync</button>
+        </TitleBar>
         <Toast message={toast.message} type={toast.type} />
       </div>
     );

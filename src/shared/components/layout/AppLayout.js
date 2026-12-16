@@ -5,7 +5,6 @@
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/shared/components/layout/Header";
-import { TitleBar } from "@shopify/app-bridge-react";
 import { useEmbedded } from "@/app/components/BrandingContext";
 import { PAGE_MAX_W } from "@/shared/layoutConfig";
 import SessionTracker from "@/shared/components/layout/SessionTracker";
@@ -125,16 +124,10 @@ export default function AppLayout({
 
       {/* GLOBAL HEADER — sync button lives here */}
       <div className={`w-full ${PAGE_MAX_W} mb-3 px-4`}>
-        <Header />
+        <Header title={title} backHref={backHref} />
       </div>
 
       {/* Inside the Shopify admin the page title is shown in Shopify's own title bar */}
-      {embedded && (title || backHref) && (
-        <TitleBar title={title || "Stock Buddy"}>
-          {backHref && <a variant="breadcrumb" href={backHref}>Back</a>}
-        </TitleBar>
-      )}
-
       {/* PAGE TITLE — gray area between header and content */}
       {title && !embedded && (
         <div className={`w-full ${PAGE_MAX_W} mb-3 px-4`}>
