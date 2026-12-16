@@ -142,3 +142,16 @@ button:not(:disabled) {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* ---------------------------------------------
+   TEXT CONTRAST — light text colors darkened so normal text
+   meets WCAG 2.1 AA (4.5:1) on white
+--------------------------------------------- */
+.text-gray-400 { color: #6b7280; }
+.text-green-600 { color: #15803d; }
+.text-red-500 { color: #dc2626; }
+.text-amber-600 { color: #b45309; }
+.text-yellow-700 { color: #854d0e; }
+/* on the dark header, light gray stays light */
+.sb-header .text-gray-400 { color: #d1d5db; }
