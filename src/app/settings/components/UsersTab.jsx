@@ -2,6 +2,7 @@
 // Settings → Users: add retailer or supplier users and send them a link to create a password.
 import { useCallback, useEffect, useState } from 'react';
 import { Toast, useToast } from '@/shared/components/ui/Toast';
+import { useEmbedded } from '@/app/components/BrandingContext';
 
 const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500';
 const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US') : '—');
@@ -13,6 +14,7 @@ const STATUS = {
 
 export default function UsersTab() {
   const { toast, showToast } = useToast();
+  const embedded = useEmbedded(); // inside the Shopify admin the website sign-in link is not shown
   const [users, setUsers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [signInPath, setSignInPath] = useState(null);
@@ -77,7 +79,7 @@ export default function UsersTab() {
 
   return (
     <div className="space-y-6">
-      {signInPath && (
+      {signInPath && !embedded && (
         <div className="rounded-lg border border-gray-200 bg-white p-5">
           <h2 className="text-sm font-semibold text-gray-800">Sign-in link for your users</h2>
           <p className="mt-1 text-xs text-gray-500">Give this link to your suppliers and team. It signs people in to your store only.</p>
