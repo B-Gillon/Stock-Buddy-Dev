@@ -5,10 +5,10 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import nodemailer from 'nodemailer';
 import { buildEmailHtml } from '@/lib/email/buildEmailHtml';
+import { adminAuthorized } from '@/lib/auth/adminGuard';
 
 export async function POST(request) {
-  const { searchParams } = new URL(request.url);
-  if (searchParams.get('key') !== process.env.ADMIN_SECRET_KEY) {
+  if (!(await adminAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

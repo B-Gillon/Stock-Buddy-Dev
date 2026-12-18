@@ -4,10 +4,10 @@
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
+import { adminAuthorized } from '@/lib/auth/adminGuard';
 
 export async function PATCH(request, { params }) {
-  const { searchParams } = new URL(request.url);
-  if (searchParams.get('key') !== process.env.ADMIN_SECRET_KEY) {
+  if (!(await adminAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

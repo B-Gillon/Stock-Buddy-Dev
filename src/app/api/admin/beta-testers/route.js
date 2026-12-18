@@ -2,16 +2,14 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import { logError } from '@/lib/logError';
+import { adminAuthorized } from '@/lib/auth/adminGuard';
 
 // ── Auth check ────────────────────────────────────────────────────────────────
-function isAuthorized(request) {
-  const key = request.nextUrl.searchParams.get('key');
-  return key === process.env.ADMIN_SECRET_KEY;
-}
+const isAuthorized = adminAuthorized;
 
 // ── GET /api/admin/beta-testers — list all beta testers ──────────────────────
 export async function GET(request) {
-  if (!isAuthorized(request)) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -31,7 +29,7 @@ export async function GET(request) {
 
 // ── POST /api/admin/beta-testers — create a new beta tester ──────────────────
 export async function POST(request) {
-  if (!isAuthorized(request)) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

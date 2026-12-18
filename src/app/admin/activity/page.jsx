@@ -2,12 +2,15 @@
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import AdminActivityClient from './components/AdminActivityClient';
+import { getAdminFromCookies } from '@/lib/auth/adminGuard';
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminActivityPage({ searchParams }) {
   const { key } = await searchParams;
-  if (!process.env.ADMIN_SECRET_KEY || key !== process.env.ADMIN_SECRET_KEY) redirect('/dashboard');
+  // Open to the signed-in master admin, or (as before) to the secret-key link
+  const admin = await getAdminFromCookies();
+  if (!admin && (!process.env.ADMIN_SECRET_KEY || key !== process.env.ADMIN_SECRET_KEY)) redirect('/admin/login');
 
   // ── Beta Testers ─────────────────────────────────────────────────────────
   const { data: betaTestersRaw } = await supabase

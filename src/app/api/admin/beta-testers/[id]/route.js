@@ -2,15 +2,13 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import { logError } from '@/lib/logError';
+import { adminAuthorized } from '@/lib/auth/adminGuard';
 
-function isAuthorized(request) {
-  const key = request.nextUrl.searchParams.get('key');
-  return key === process.env.ADMIN_SECRET_KEY;
-}
+const isAuthorized = adminAuthorized;
 
 // ── PATCH /api/admin/beta-testers/[id] — update a beta tester ────────────────
 export async function PATCH(request, { params }) {
-  if (!isAuthorized(request)) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -47,7 +45,7 @@ export async function PATCH(request, { params }) {
 
 // ── DELETE /api/admin/beta-testers/[id] — remove a beta tester ───────────────
 export async function DELETE(request, { params }) {
-  if (!isAuthorized(request)) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
